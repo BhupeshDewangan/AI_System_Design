@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>AI system architecture in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&display=swap">
+<style>
+:root{
+  --bg:#e6ebf2; --bg-deep:#d3dae6; --panel:rgba(250,251,253,.86);
+  --ink:#172033; --muted:#566278; --line:rgba(23,32,51,.12); --line-strong:rgba(23,32,51,.22);
+  --accent:#2d5bff; --accent-ink:#ffffff; --hover:rgba(23,32,51,.06);
+  --label-bg:rgba(255,255,255,.92); --label-ink:#172033;
+  --grid:#bcc5d4; --grid-center:#9aa6ba;
+  --flow-request:#3d5afe; --flow-pipeline:#d97706; --flow-ops:#64748b;
+  --shadow:0 1px 2px rgba(23,32,51,.08), 0 12px 32px -8px rgba(23,32,51,.2);
+  --font-ui:"Atkinson Hyperlegible", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display:"Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top, 0px);
+  padding-bottom:env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#121a2b; --bg-deep:#0a0f1b; --panel:rgba(20,28,44,.86);
+    --ink:#e7ecf5; --muted:#9aa6bb; --line:rgba(231,236,245,.10); --line-strong:rgba(231,236,245,.22);
+    --accent:#8aa4ff; --accent-ink:#0d1220; --hover:rgba(231,236,245,.07);
+    --label-bg:rgba(16,23,38,.9); --label-ink:#e7ecf5;
+    --grid:#253149; --grid-center:#35445f;
+    --flow-request:#8193ff; --flow-pipeline:#f5a524; --flow-ops:#94a3b8;
+    --shadow:0 1px 2px rgba(0,0,0,.3), 0 16px 40px -10px rgba(0,0,0,.6);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#121a2b; --bg-deep:#0a0f1b; --panel:rgba(20,28,44,.86);
+  --ink:#e7ecf5; --muted:#9aa6bb; --line:rgba(231,236,245,.10); --line-strong:rgba(231,236,245,.22);
+  --accent:#8aa4ff; --accent-ink:#0d1220; --hover:rgba(231,236,245,.07);
+  --label-bg:rgba(16,23,38,.9); --label-ink:#e7ecf5;
+  --grid:#253149; --grid-center:#35445f;
+  --flow-request:#8193ff; --flow-pipeline:#f5a524; --flow-ops:#94a3b8;
+  --shadow:0 1px 2px rgba(0,0,0,.3), 0 16px 40px -10px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+*,*::before,*::after{box-sizing:border-box}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top, 0px)}
+body{height:100%; margin:0; overflow:hidden; color:var(--ink); font-family:var(--font-ui);
+  background-color:var(--bg);
+  background-image:radial-gradient(120% 90% at 70% 0%, var(--bg) 0%, var(--bg-deep) 100%);
+  -webkit-font-smoothing:antialiased;}
+#app{position:relative; height:100%; overflow:hidden}
+#stage{position:absolute; inset:0}
+#stage canvas{display:block; width:100%; height:100%; touch-action:none; outline:none}
+#labels{position:absolute; inset:0; pointer-events:none; overflow:hidden}
+
+.label{position:absolute; left:0; top:0; display:flex; align-items:center; gap:6px;
+  padding:4px 9px 4px 7px; border-radius:7px; background:var(--label-bg); color:var(--label-ink);
+  border:1px solid var(--line); font-size:12px; font-weight:700; line-height:1.2; white-space:nowrap;
+  will-change:transform,opacity; visibility:hidden; transition:opacity .18s}
+.label i{width:8px; height:8px; border-radius:2px; background:var(--c); flex:none}
+.label.hov{border-color:var(--c)}
+.label.hl{border-color:var(--c); box-shadow:0 0 0 2px var(--c)}
+.layer-label{position:absolute; left:0; top:0; font-family:var(--font-display); font-weight:700; font-size:15px;
+  letter-spacing:-0.01em; color:var(--ink); white-space:nowrap; padding:2px 0 2px 9px; border-left:3px solid var(--c);
+  will-change:transform,opacity; visibility:hidden}
+
+.panel{background:var(--panel); -webkit-backdrop-filter:blur(16px) saturate(1.3); backdrop-filter:blur(16px) saturate(1.3);
+  border:1px solid var(--line); box-shadow:var(--shadow); color:var(--ink)}
+button{font-family:inherit}
+button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+
+#left{position:absolute; top:16px; left:16px; bottom:16px; width:292px; display:flex; flex-direction:column; gap:10px; pointer-events:none; z-index:5}
+#left > *{pointer-events:auto}
+.brand{padding:16px 18px 15px; border-radius:16px}
+.brand h1{font-family:var(--font-display); font-weight:800; font-size:27px; line-height:1; letter-spacing:-0.025em; margin:0 0 9px}
+.brand p{margin:0; font-size:13.5px; line-height:1.45; color:var(--muted)}
+#layersBtn{display:none}
+
+#searchBox{position:relative; border-radius:14px; padding:6px; flex:none}
+#search{width:100%; height:36px; border-radius:9px; border:1px solid var(--line-strong); background:transparent; color:var(--ink);
+  font-family:inherit; font-size:14px; padding:0 36px 0 12px}
+#search::placeholder{color:var(--muted)}
+.kbd{position:absolute; right:14px; top:14px; font-size:11.5px; line-height:1; color:var(--muted); border:1px solid var(--line-strong);
+  border-radius:5px; padding:3px 6px; pointer-events:none}
+#search:focus ~ .kbd{display:none}
+#results{display:flex; flex-direction:column; gap:1px; margin-top:6px}
+#results:empty{display:none}
+.res{display:grid; grid-template-columns:10px 1fr auto; column-gap:10px; align-items:center; text-align:left; background:transparent; border:0;
+  border-radius:8px; padding:7px 8px; color:var(--ink); cursor:pointer}
+.res i{width:10px; height:10px; border-radius:3px; background:var(--c)}
+.res b{font-size:13.5px}
+.res small{font-size:12px; color:var(--muted)}
+.res:hover, .res.act{background:var(--hover)}
+.res-none{padding:8px; font-size:13px; color:var(--muted)}
+
+#sidebar{border-radius:16px; padding:6px; overflow:auto; min-height:0; flex:0 1 auto}
+.sec{padding:10px 10px 4px; display:flex; align-items:baseline; justify-content:space-between; gap:8px}
+.sec h2{font-family:var(--font-display); font-size:15px; font-weight:700; margin:0; letter-spacing:-0.01em}
+.sec output{font-size:12.5px; color:var(--muted); font-variant-numeric:tabular-nums}
+.sec-r{display:flex; align-items:baseline; gap:6px}
+.link{background:none; border:0; color:var(--accent); font-size:12.5px; font-weight:700; cursor:pointer; padding:2px 4px; border-radius:6px}
+
+/* Tree: numbered folders (layers) with their blocks underneath */
+.layer-row{display:flex; align-items:center; gap:2px; padding:0 4px 0 2px; border-radius:10px}
+.layer-row:hover{background:var(--hover)}
+.layer-name{flex:1; min-width:0; display:flex; align-items:center; gap:7px; text-align:left; background:none; border:0; color:var(--ink);
+  font-size:13.5px; font-weight:700; padding:8px 4px; cursor:pointer; border-radius:6px}
+.layer-name .nm{flex:1; min-width:0}
+.prog{font-weight:400; color:var(--muted); font-size:12px; font-variant-numeric:tabular-nums}
+.chev{width:16px; height:16px; flex:none; fill:none; stroke:var(--muted); stroke-width:2; stroke-linecap:round; stroke-linejoin:round; transition:transform .2s}
+.layer.open .chev{transform:rotate(90deg)}
+.fold{width:18px; height:18px; flex:none; fill:var(--c)}
+.layer.dimmed .fold{opacity:.35}
+.layer.dimmed .nm{color:var(--muted)}
+.vis{position:relative; width:24px; height:24px; flex:none; display:grid; place-items:center; cursor:pointer}
+.vis input{position:absolute; inset:0; opacity:0; margin:0; cursor:pointer}
+.vis span{width:14px; height:14px; border-radius:4px; border:2px solid var(--c); background:var(--c); pointer-events:none}
+.vis input:not(:checked) + span{background:transparent}
+.vis input:focus-visible + span{outline:2px solid var(--accent); outline-offset:2px}
+.layer-body{display:none; margin:0 0 6px 14px}
+.layer.open .layer-body{display:block}
+.leaf{position:relative; display:block; width:100%; background:none; border:0; padding:2px 4px 2px 16px; text-align:left; color:var(--ink);
+  cursor:pointer; font-size:13px}
+.leaf::before{content:""; position:absolute; left:0; top:0; width:11px; height:50%;
+  border-left:1px solid var(--line-strong); border-bottom:1px solid var(--line-strong)}
+.leaf:not(:last-child)::after{content:""; position:absolute; left:0; top:50%; bottom:0; border-left:1px solid var(--line-strong)}
+.pill{display:flex; align-items:center; gap:8px; padding:5px 9px; border-radius:8px; border:1px solid transparent}
+.leaf:hover .pill{background:var(--hover)}
+.leaf.on .pill{background:var(--c); border-color:var(--line-strong); color:#0d1220; font-weight:700}
+.leaf:focus-visible{outline:none}
+.leaf:focus-visible .pill{outline:2px solid var(--accent); outline-offset:1px}
+.ico{width:15px; height:15px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; opacity:.65}
+.leaf .i-check{display:none}
+.leaf.seen .i-check{display:block; opacity:1}
+.leaf.seen .i-file{display:none}
+
+.views{display:flex; flex-wrap:wrap; gap:5px; padding:2px 10px 8px}
+.vbtn{font-size:12.5px; padding:5px 10px; border-radius:7px; border:1px solid var(--line-strong); background:transparent; color:var(--ink); cursor:pointer}
+.vbtn:hover{border-color:var(--accent); background:var(--hover)}
+.flow-row{display:flex; align-items:center; gap:10px; padding:7px 10px; border-radius:10px; cursor:pointer}
+.flow-row:hover{background:var(--hover)}
+.flow-row input{accent-color:var(--fc); width:16px; height:16px; margin:0; flex:none}
+.flow-swatch{width:22px; height:4px; border-radius:2px; background:var(--fc); flex:none}
+.flow-row b{font-size:13.5px; display:block}
+.flow-row small{color:var(--muted); font-size:12px}
+.slider{padding:4px 10px 12px}
+.slider input{width:100%; accent-color:var(--accent)}
+
+#toolbar{position:absolute; top:16px; right:16px; display:flex; gap:3px; padding:5px; border-radius:14px; z-index:6}
+.tb{width:38px; height:38px; display:grid; place-items:center; border:0; background:transparent; color:var(--ink); border-radius:10px; cursor:pointer}
+.tb:hover{background:var(--hover)}
+.tb[aria-pressed="true"]{background:var(--accent); color:var(--accent-ink)}
+.tb svg{width:19px; height:19px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round}
+.tb.text{width:auto; display:flex; align-items:center; gap:7px; padding:0 13px 0 11px; font-weight:700; font-size:13.5px; white-space:nowrap}
+.tb.text svg{width:15px; height:15px}
+.tb-sep{width:1px; background:var(--line); margin:6px 3px}
+
+#detail{position:absolute; top:76px; right:16px; width:362px; max-height:calc(100% - 92px); overflow:auto; border-radius:16px; padding:16px 18px 18px; z-index:6}
+.d-top{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px}
+.badge{display:inline-flex; align-items:center; gap:7px; font-size:12.5px; font-weight:700}
+.badge i{width:10px; height:10px; border-radius:3px; background:var(--c)}
+.x{width:32px; height:32px; border-radius:8px; border:0; background:transparent; color:var(--muted); cursor:pointer; display:grid; place-items:center; flex:none}
+.x:hover{background:var(--hover); color:var(--ink)}
+.x svg{width:16px; height:16px; stroke:currentColor; stroke-width:2.2; fill:none; stroke-linecap:round}
+#detail h2{font-family:var(--font-display); font-weight:800; font-size:25px; line-height:1.06; letter-spacing:-0.02em; margin:0 0 8px}
+.d-desc{margin:0; font-size:14.5px; line-height:1.5}
+#detail h3{font-family:var(--font-display); font-size:14.5px; font-weight:700; margin:18px 0 6px}
+#detail ul{margin:0; padding-left:18px; font-size:13.5px; line-height:1.5}
+#detail li{margin:2px 0}
+#detail li::marker{color:var(--c)}
+.tech{display:flex; flex-wrap:wrap; gap:5px}
+.tech span{font-size:12.5px; padding:3px 8px; border-radius:6px; background:var(--hover); border:1px solid var(--line)}
+.conns{display:flex; flex-direction:column; gap:1px; margin:0 -8px}
+.conn{display:grid; grid-template-columns:10px 1fr auto; align-items:center; column-gap:10px; text-align:left; background:transparent; border:0;
+  border-radius:8px; padding:7px 8px; color:var(--ink); cursor:pointer}
+.conn:hover{background:var(--hover)}
+.conn i{width:10px; height:10px; border-radius:50%; background:var(--fc)}
+.conn b{font-size:13.5px}
+.conn small{font-size:12px; color:var(--muted); text-align:right}
+.d-actions{margin-top:18px; display:flex; gap:8px}
+.btn{font-weight:700; font-size:13.5px; padding:9px 14px; border-radius:10px; border:1px solid var(--line-strong); background:transparent; color:var(--ink); cursor:pointer}
+.btn:hover{background:var(--hover)}
+.btn.primary{background:var(--accent); border-color:var(--accent); color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn:disabled{opacity:.4; cursor:default}
+
+#tour{position:absolute; left:50%; bottom:20px; transform:translateX(-50%); width:min(600px, calc(100% - 32px)); border-radius:16px; padding:14px 18px 14px; z-index:7}
+.t-top{display:flex; align-items:center; gap:12px; margin-bottom:6px}
+.t-count{font-size:12.5px; font-weight:700; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+.t-bar{flex:1; height:4px; border-radius:2px; background:var(--line); overflow:hidden}
+.t-bar i{display:block; height:100%; width:0; background:var(--accent); transition:width .4s}
+#tour h3{font-family:var(--font-display); font-size:20px; font-weight:800; letter-spacing:-0.015em; margin:0 0 4px}
+#tour p{margin:0; font-size:14px; line-height:1.5; max-width:64ch}
+.t-ctrl{display:flex; gap:8px; margin-top:12px; justify-content:flex-end}
+
+#hint{position:absolute; left:50%; bottom:16px; transform:translateX(-50%); display:flex; gap:18px; font-size:12.5px; color:var(--muted);
+  padding:8px 16px; border-radius:12px; z-index:4; white-space:nowrap}
+#hint b{color:var(--ink)}
+#hint.hide{display:none}
+
+#tip{position:absolute; left:0; top:0; z-index:8; pointer-events:none; display:flex; align-items:center; gap:8px;
+  padding:6px 10px; border-radius:9px; font-size:12.5px; white-space:nowrap}
+#tip[hidden]{display:none}
+#tip i{width:14px; height:4px; border-radius:2px; background:var(--fc); flex:none}
+#tip small{color:var(--muted); font-size:12px}
+
+#toast{position:absolute; left:50%; bottom:84px; transform:translateX(-50%); z-index:9; padding:8px 14px; border-radius:10px;
+  font-size:13px; font-weight:700; white-space:nowrap}
+
+#err{position:absolute; inset:0; display:grid; place-items:center; padding:24px; z-index:20}
+#err[hidden]{display:none}
+.err-card{max-width:440px; padding:22px 24px; border-radius:16px}
+.err-card h2{font-family:var(--font-display); margin:0 0 8px; font-size:22px}
+.err-card p{margin:0; line-height:1.5}
+
+@media (max-width:1280px){ #hint{display:none} }
+@media (max-width:760px){
+  #left{top:10px; left:10px; right:10px; bottom:auto; width:auto; gap:6px}
+  .brand{padding:10px 10px 10px 14px; display:flex; align-items:center; justify-content:space-between; gap:10px}
+  .brand h1{font-size:19px; margin:0}
+  .brand p{display:none}
+  #layersBtn{display:inline-flex}
+  #search{font-size:16px}
+  .kbd{display:none}
+  #sidebar{display:none; max-height:50vh}
+  #left.open #sidebar{display:block}
+  #toolbar{top:auto; bottom:12px; right:auto; left:50%; transform:translateX(-50%)}
+  #zoomIn, #zoomOut{display:none}
+  #detail{top:auto; left:8px; right:8px; bottom:70px; width:auto; max-height:52%}
+  #tour{bottom:70px; width:calc(100% - 16px)}
+  .label{font-size:11px; padding:3px 7px 3px 6px}
+  .layer-label{font-size:13px}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage"></div>
+  <div id="labels" aria-hidden="true"></div>
+
+  <div id="left">
+    <header class="brand panel">
+      <div>
+        <h1>AI system architecture</h1>
+        <p>A production AI product, layer by layer, from raw data to a streamed answer. Select any block to see what it does, or follow one request with the tour.</p>
+      </div>
+      <button id="layersBtn" class="btn" aria-expanded="false" aria-controls="sidebar">Layers</button>
+    </header>
+    <div id="searchBox" class="panel" role="search">
+      <input id="search" type="text" placeholder="Search components" aria-label="Search components" autocomplete="off" spellcheck="false">
+      <span class="kbd" aria-hidden="true">/</span>
+      <div id="results"></div>
+    </div>
+    <nav id="sidebar" class="panel" aria-label="Architecture, flows and views">
+      <div class="sec"><h2>Architecture</h2><span class="sec-r"><button class="link" id="resetSeen" hidden>Reset</button><output id="blockCount"></output></span></div>
+      <div id="layerList"></div>
+      <div class="sec"><h2>Flows</h2><button class="link" id="showAll">Show all</button></div>
+      <div id="flowList"></div>
+      <div class="sec"><h2>Views</h2><button class="link" id="copyLink">Copy link</button></div>
+      <div class="views" id="viewList"></div>
+      <div class="sec"><h2>Layer spacing</h2><output id="spacingOut"></output></div>
+      <div class="slider"><input id="spacing" type="range" min="6" max="22" step="0.5" value="11" aria-label="Layer spacing"></div>
+    </nav>
+  </div>
+
+  <div id="toolbar" class="panel" role="toolbar" aria-label="View controls">
+    <button class="tb" id="zoomIn" title="Zoom in (+)" aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="tb" id="zoomOut" title="Zoom out (−)" aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+    <button class="tb" id="home" title="Reset view (R)" aria-label="Reset view"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+    <button class="tb" id="spinBtn" title="Auto-rotate around the pivot (O)" aria-label="Auto-rotate" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+    <button class="tb" id="labelsBtn" title="Show labels (L)" aria-label="Show labels" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></button>
+    <button class="tb" id="motionBtn" title="Animations (M)" aria-label="Animations" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></button>
+    <span class="tb-sep"></span>
+    <button class="tb text" id="tourBtn" title="Follow one request through the system (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>Request tour</button>
+  </div>
+
+  <aside id="detail" class="panel" hidden aria-live="polite"></aside>
+
+  <section id="tour" class="panel" hidden aria-live="polite" aria-label="Request tour">
+    <div class="t-top">
+      <span class="t-count" id="tCount"></span>
+      <div class="t-bar"><i id="tBar"></i></div>
+      <button class="x" id="tClose" aria-label="End tour"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <h3 id="tTitle"></h3>
+    <p id="tText"></p>
+    <div class="t-ctrl">
+      <button class="btn" id="tPrev">Back</button>
+      <button class="btn" id="tPlay">Pause</button>
+      <button class="btn primary" id="tNext">Next</button>
+    </div>
+  </section>
+
+  <div id="hint" class="panel">
+    <span><b>Click</b> a block to orbit it</span><span><b>Double-click</b> a platform to set the pivot</span><span><b>Scroll</b> zooms to the cursor</span><span><b>W A S D Q E</b> to fly</span>
+  </div>
+
+  <div id="tip" class="panel" hidden></div>
+  <div id="toast" class="panel" hidden role="status"></div>
+
+  <div id="err" hidden><div class="panel err-card"><h2>3D view unavailable</h2><p></p></div></div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var errBox = document.getElementById('err');
+function fail(msg){ errBox.hidden = false; errBox.querySelector('p').textContent = msg; }
+
+/* Load three.js: a local copy first (works offline), then the CDN. */
+var SOURCES = [
+  ['vendor/three.min.js', 'vendor/OrbitControls.js'],
+  ['https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js'],
+  ['https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js']
+];
+function loadScript(src, ok, bad){
+  var s = document.createElement('script');
+  s.src = src;
+  s.onload = ok;
+  s.onerror = function(){ s.remove(); bad(); };
+  document.head.appendChild(s);
+}
+function boot(i){
+  if (i >= SOURCES.length){
+    fail('The 3D engine didn’t load. Check your internet connection, or put three.min.js and OrbitControls.js in a "vendor" folder next to this file, then reload.');
+    return;
+  }
+  var next = function(){ boot(i + 1); };
+  loadScript(SOURCES[i][0], function(){
+    loadScript(SOURCES[i][1], function(){
+      if (window.THREE && window.THREE.OrbitControls) main(); else next();
+    }, next);
+  }, next);
+}
+boot(0);
+
+function main(){
+const THREE = window.THREE;
+const reduceMotion = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* Render-on-demand bookkeeping */
+let dirty = true, lastInput = performance.now();
+function invalidate(){ dirty = true; }
+function poke(){ lastInput = performance.now(); dirty = true; }
+
+/* ------------------------------------------------------------------ */
+/*  Architecture data                                                  */
+/* ------------------------------------------------------------------ */
+const LAYERS = [
+  {id:'data', level:0, name:'Data Foundation', color:'#ec6464', blurb:'Collects, cleans and indexes the knowledge everything else depends on.'},
+  {id:'training', level:1, name:'Model Development', color:'#f0a030', blurb:'Builds, adapts and validates the models that get served.'},
+  {id:'inference', level:2, name:'Inference & Serving', color:'#17b897', blurb:'Runs models quickly, safely and cheaply at scale.'},
+  {id:'orchestration', level:3, name:'Orchestration', color:'#2fa4f0', blurb:'Turns a request into a plan: memory, retrieval, tools and prompt assembly.'},
+  {id:'experience', level:4, name:'Experience & Access', color:'#8b7cf6', blurb:'Where people and other programs meet the system.'},
+  {id:'ops', level:null, spine:true, name:'Observability & Governance', color:'#e46fb3', blurb:'A spine that runs through every layer to measure, trace and govern it.'}
+];
+
+const FLOWS = {
+  request:{name:'Request path', desc:'A prompt traveling to an answer', css:'--flow-request'},
+  pipeline:{name:'Data & model pipeline', desc:'Raw data becoming a deployed model', css:'--flow-pipeline'},
+  ops:{name:'Telemetry & control', desc:'Signals to and from the ops spine', css:'--flow-ops'}
+};
+
+const NODES = [
+  // Experience & Access
+  {id:'clients', layer:'experience', shape:'screen', x:-15, z:-3.5, name:'Client Apps',
+   desc:'The web, mobile and desktop apps people actually use. They send prompts and render the streamed reply.',
+   resp:['Capture text, voice, images and files','Render streamed tokens, citations and tool results','Collect ratings and corrections'],
+   tech:['React / Next.js','iOS and Android','Server-sent events','WebSockets']},
+  {id:'sdk', layer:'experience', shape:'box', x:-15, z:4.5, name:'Developer API & SDKs',
+   desc:'Programmatic access so other products and services can build on the system.',
+   resp:['Typed client libraries','Retries, backoff and idempotency keys','Usage and billing reports'],
+   tech:['REST / gRPC','Python and TypeScript SDKs','OpenAPI']},
+  {id:'gateway', layer:'experience', shape:'gate', x:-1, z:0, name:'API Gateway',
+   desc:'The single front door for every request, from people and programs alike.',
+   resp:['TLS termination and routing','Request size limits and quotas','Streaming proxy to the orchestration layer'],
+   tech:['Envoy','Kong','NGINX','Cloud API gateways']},
+  {id:'auth', layer:'experience', shape:'box', x:13, z:0, name:'Auth & Rate Limits',
+   desc:'Confirms who is calling and how much they’re allowed to use.',
+   resp:['Sessions, API keys, OAuth and SSO','Per-user and per-organization limits','Tenant isolation'],
+   tech:['OAuth 2.0 / OIDC','Redis token buckets','IAM']},
+
+  // Orchestration
+  {id:'orchestrator', layer:'orchestration', shape:'agent', x:0, z:0, name:'Agent Orchestrator',
+   desc:'Decides how to handle each request: answer directly, look things up, or run a multi-step loop of reasoning and tool use.',
+   resp:['Plan, act and observe loops','Choose when to retrieve or call tools','Timeouts, retries and fallbacks'],
+   tech:['LangGraph','Temporal','Custom state machines']},
+  {id:'memory', layer:'orchestration', shape:'db', x:-13, z:-4, name:'Conversation Memory',
+   desc:'Short-term chat history plus long-term facts about the user.',
+   resp:['Store and summarize earlier turns','Remember preferences and facts','Trim history to fit the context window'],
+   tech:['Redis','Postgres','Summarization models']},
+  {id:'retriever', layer:'orchestration', shape:'box', x:-13, z:4.5, name:'RAG Retriever',
+   desc:'Finds the passages most relevant to the question, so answers are grounded in your own data (retrieval-augmented generation).',
+   resp:['Embed the query','Hybrid vector and keyword search','Re-rank and filter by permissions'],
+   tech:['BM25 + vectors','Cross-encoder re-rankers','Metadata filters']},
+  {id:'context', layer:'orchestration', shape:'box', x:13, z:-4, name:'Context Builder',
+   desc:'Assembles the final prompt the model will see.',
+   resp:['Combine instructions, history, documents and tool output','Stay within the token budget','Version and test prompt templates'],
+   tech:['Prompt templates','Token counters','Prompt registry']},
+  {id:'tools', layer:'orchestration', shape:'tools', x:13, z:4.5, name:'Tool Calling (MCP)',
+   desc:'Lets the model take actions and fetch live data instead of relying only on what it learned in training.',
+   resp:['Describe tools with JSON schemas','Authorize and sandbox execution','Return structured results to the model'],
+   tech:['Function calling','Model Context Protocol','Code sandboxes']},
+
+  // Inference & Serving
+  {id:'guardrails', layer:'inference', shape:'shield', x:15, z:0, name:'Guardrails',
+   desc:'Safety checks on the way in and on the way out.',
+   resp:['Detect prompt injection and jailbreaks','Redact personal data and secrets','Block unsafe or off-policy output'],
+   tech:['Safety classifiers','PII detectors','Policy engines']},
+  {id:'router', layer:'inference', shape:'router', x:6, z:0, name:'Model Router',
+   desc:'Sends each request to the model that gives the best quality for the cost and latency.',
+   resp:['Route by difficulty, latency and price','Fail over when a model is overloaded','Canary releases and A/B tests'],
+   tech:['Model cascades','Feature flags','Traffic splitting']},
+  {id:'cache', layer:'inference', shape:'db', x:-2, z:-4.5, name:'Semantic Cache',
+   desc:'Reuses earlier answers and computation for repeated questions.',
+   resp:['Match near-duplicate prompts by meaning','Prompt-prefix (KV) caching','Expire stale entries'],
+   tech:['Redis with vectors','Prefix caching','TTL policies']},
+  {id:'cluster', layer:'inference', shape:'cluster', x:-7, z:2.5, name:'Inference Cluster',
+   desc:'GPU servers that run the model and stream tokens back.',
+   resp:['Continuous batching for throughput','KV-cache memory management','Quantization and tensor parallelism'],
+   tech:['vLLM','TensorRT-LLM','Triton','GPUs and TPUs']},
+  {id:'autoscaler', layer:'inference', shape:'box', x:-17, z:0, name:'Autoscaler & Scheduler',
+   desc:'Keeps just enough GPU capacity online for current demand.',
+   resp:['Scale on queue depth and latency','Keep warm replicas to avoid cold starts','Place models on suitable hardware'],
+   tech:['Kubernetes','KEDA','Ray Serve']},
+
+  // Model Development
+  {id:'curation', layer:'training', shape:'box', x:-16, z:-3.5, name:'Data Curation & Labeling',
+   desc:'Turns raw data and user feedback into clean, labeled training sets.',
+   resp:['Deduplicate and filter low-quality data','Human and AI-assisted labeling','Build preference pairs from feedback'],
+   tech:['Label Studio','Labeling vendors','Synthetic data']},
+  {id:'experiments', layer:'training', shape:'screen', x:-16, z:4.5, name:'Experiment Tracking',
+   desc:'Records every training run so results can be compared and reproduced.',
+   resp:['Log settings, metrics and checkpoints','Compare runs side by side','Trace lineage from data to model'],
+   tech:['MLflow','Weights & Biases']},
+  {id:'training', layer:'training', shape:'cluster', x:-6, z:0, name:'Distributed Training',
+   desc:'Large GPU clusters that pre-train or train models from scratch.',
+   resp:['Data, tensor and pipeline parallelism','Checkpointing and fault recovery','Mixed-precision training'],
+   tech:['PyTorch','DeepSpeed / FSDP','JAX','Slurm']},
+  {id:'finetune', layer:'training', shape:'box', x:4, z:-4, name:'Fine-tuning & Alignment',
+   desc:'Adapts a base model to your tasks, tone and safety rules.',
+   resp:['Supervised fine-tuning','Preference tuning with RLHF or DPO','Lightweight adapters such as LoRA'],
+   tech:['LoRA / QLoRA','TRL','DPO']},
+  {id:'evals', layer:'training', shape:'pyramid', x:4, z:4.5, name:'Evaluation & Red-teaming',
+   desc:'The quality gate every model passes before it ships.',
+   resp:['Benchmarks and task-specific test sets','Model-graded and human review','Adversarial safety testing'],
+   tech:['Eval harnesses','Golden datasets','Red-team exercises']},
+  {id:'registry', layer:'training', shape:'db', x:15, z:0, name:'Model Registry',
+   desc:'Versioned store of approved models, ready to deploy or roll back.',
+   resp:['Version weights and configs','Promote from staging to production','Roll back to a known-good model'],
+   tech:['MLflow Registry','Hugging Face Hub','Object storage']},
+
+  // Data Foundation
+  {id:'sources', layer:'data', shape:'sources', x:-18, z:0, name:'Data Sources',
+   desc:'Everything the system learns from or looks up: documents, databases, product logs and public data.',
+   resp:['Internal docs, wikis and tickets','Operational databases and APIs','Licensed and public datasets'],
+   tech:['Postgres','S3','SaaS APIs','Web crawls']},
+  {id:'ingest', layer:'data', shape:'pipe', x:-9, z:0, name:'Ingestion & ETL',
+   desc:'Moves data in, cleans it and keeps it fresh.',
+   resp:['Batch and streaming ingestion','Parsing, cleaning and PII scrubbing','Change data capture'],
+   tech:['Kafka','Airflow','Spark','dbt']},
+  {id:'lake', layer:'data', shape:'db', big:true, x:0, z:0, name:'Data Lake & Warehouse',
+   desc:'Central, governed storage for raw and processed data.',
+   resp:['Raw and curated tables','Schema and version management','Access control and lineage'],
+   tech:['S3 + Iceberg','Snowflake','BigQuery','Delta Lake']},
+  {id:'features', layer:'data', shape:'db', x:10, z:-4.5, name:'Feature Store',
+   desc:'Consistent signals for training and for real-time decisions.',
+   resp:['Offline features for training','Low-latency online features','Avoid training/serving skew'],
+   tech:['Feast','Tecton']},
+  {id:'embed', layer:'data', shape:'pipe', x:9, z:4.5, name:'Embedding Pipeline',
+   desc:'Splits documents into chunks and converts them into vectors.',
+   resp:['Chunk by structure and size','Batch-generate embeddings','Re-index when content changes'],
+   tech:['Embedding models','Ray','Unstructured']},
+  {id:'vectordb', layer:'data', shape:'db', x:18, z:4.5, name:'Vector Database',
+   desc:'An index for fast similarity search across millions of chunks.',
+   resp:['Approximate nearest-neighbor search','Metadata and permission filters','Hybrid keyword and vector queries'],
+   tech:['pgvector','Pinecone','Weaviate','Milvus']},
+
+  // Observability & Governance spine
+  {id:'feedback', layer:'ops', shape:'sphere', level:0, name:'Human Feedback Loop',
+   desc:'Turns real user signals into better models.',
+   resp:['Collect ratings, edits and corrections','Turn failures into new test cases','Feed preference data into fine-tuning'],
+   tech:['Feedback widgets','Annotation queues']},
+  {id:'drift', layer:'ops', shape:'sphere', level:1, name:'Quality & Drift Monitoring',
+   desc:'Notices when answer quality or incoming data shifts over time.',
+   resp:['Run evals on sampled live traffic','Alert on input distribution drift','Track hallucination and refusal rates'],
+   tech:['Arize','Evidently','Model-graded evals']},
+  {id:'metrics', layer:'ops', shape:'sphere', level:2, name:'Metrics & Cost',
+   desc:'The health signals of an AI service.',
+   resp:['Time to first token and tokens per second','Errors, throughput and GPU utilization','Token usage and cost per request'],
+   tech:['Prometheus','Grafana','Datadog']},
+  {id:'tracing', layer:'ops', shape:'sphere', level:3, name:'Tracing & Logs',
+   desc:'A step-by-step record of every request, including each agent action.',
+   resp:['Spans across retrieval, tools and inference','Prompt and response logs, with redaction','Replay and debug failures'],
+   tech:['OpenTelemetry','Langfuse','LangSmith']},
+  {id:'governance', layer:'ops', shape:'sphere', level:4, name:'Governance & Policy',
+   desc:'Rules for who can do what, plus the evidence that the rules are followed.',
+   resp:['Access policies and audit logs','Data retention and privacy compliance','Model cards and usage policies'],
+   tech:['Policy as code','Audit logs','SOC 2, GDPR, EU AI Act']}
+];
+
+const EDGE_DEFS = [
+  ['clients','gateway','request','prompt'],
+  ['sdk','gateway','request','API call'],
+  ['gateway','auth','request','verify and meter'],
+  ['gateway','orchestrator','request','authorized request'],
+  ['orchestrator','memory','request','load history'],
+  ['orchestrator','retriever','request','find knowledge'],
+  ['retriever','vectordb','request','similarity search'],
+  ['orchestrator','tools','request','call tools'],
+  ['orchestrator','context','request','assemble prompt'],
+  ['context','guardrails','request','prompt'],
+  ['guardrails','router','request','screened prompt'],
+  ['router','cache','request','cache lookup'],
+  ['router','cluster','request','generate'],
+  ['sources','ingest','pipeline','raw data'],
+  ['ingest','lake','pipeline','clean data'],
+  ['lake','features','pipeline','features'],
+  ['lake','embed','pipeline','documents'],
+  ['embed','vectordb','pipeline','vectors'],
+  ['lake','curation','pipeline','training data'],
+  ['features','training','pipeline','features'],
+  ['curation','training','pipeline','datasets'],
+  ['training','experiments','pipeline','run logs'],
+  ['training','finetune','pipeline','base model'],
+  ['finetune','evals','pipeline','candidate model'],
+  ['evals','registry','pipeline','approved model'],
+  ['registry','cluster','pipeline','deploy'],
+  ['feedback','curation','pipeline','preference data'],
+  ['auth','governance','ops','audit events'],
+  ['orchestrator','tracing','ops','trace spans'],
+  ['cluster','metrics','ops','latency, tokens, cost'],
+  ['metrics','autoscaler','ops','scaling signals'],
+  ['autoscaler','cluster','ops','replicas'],
+  ['cluster','drift','ops','sampled outputs'],
+  ['drift','evals','ops','new test cases'],
+  ['clients','feedback','ops','ratings']
+];
+
+const STEPS = [
+  {focus:'clients', edges:['clients>gateway'], title:'A user asks a question',
+   text:'Someone types a prompt in the app. The client sends it to the API and keeps a streaming connection open so the answer can appear word by word.'},
+  {focus:'gateway', edges:['gateway>auth'], title:'The gateway checks the request',
+   text:'The API gateway is the single front door. It verifies the user’s session or API key and applies rate limits before anything expensive happens.'},
+  {focus:'orchestrator', edges:['gateway>orchestrator'], title:'The orchestrator makes a plan',
+   text:'The orchestrator decides what this request needs: a direct answer, knowledge from documents, live data from tools, or a multi-step agent loop.'},
+  {focus:'memory', edges:['orchestrator>memory'], title:'Memory adds context',
+   text:'Recent conversation turns and saved preferences are loaded, so the model knows what “it” and “that” refer to.'},
+  {focus:'retriever', edges:['orchestrator>retriever','retriever>vectordb'], title:'Retrieval finds relevant knowledge',
+   text:'The retriever turns the question into an embedding, searches the vector database for similar chunks, then re-ranks them and drops anything the user isn’t allowed to see.'},
+  {focus:'tools', edges:['orchestrator>tools'], title:'Tools fetch live data',
+   text:'When the answer depends on fresh information or an action, the model calls tools such as search, a database query or an internal API, and gets structured results back.'},
+  {focus:'context', edges:['orchestrator>context'], title:'The prompt is assembled',
+   text:'The context builder combines the system prompt, history, retrieved passages and tool results, trimming everything to fit the model’s context window.'},
+  {focus:'guardrails', edges:['context>guardrails'], title:'Guardrails screen the input',
+   text:'Safety checks look for prompt injection, leaked secrets, personal data and policy violations before the prompt reaches a model.'},
+  {focus:'router', edges:['guardrails>router'], title:'The router picks a model',
+   text:'Easy requests go to a small, fast model; hard ones go to a larger model. The router also fails over when a model is busy.'},
+  {focus:'cache', edges:['router>cache'], title:'The cache is checked first',
+   text:'If a nearly identical question was answered recently, the semantic cache returns it instantly and the GPUs are never touched.'},
+  {focus:'cluster', edges:['router>cluster'], title:'The model generates the answer',
+   text:'On a cache miss, the inference cluster runs the model. Continuous batching and KV caching keep GPUs busy, and tokens stream back through the guardrails to the user.'},
+  {focus:'metrics', edges:['cluster>metrics','orchestrator>tracing','metrics>autoscaler','autoscaler>cluster'], title:'Everything is measured',
+   text:'Each step emits traces, latency, token counts and cost. The same metrics tell the autoscaler when to add or remove GPU replicas.'},
+  {focus:'feedback', edges:['clients>feedback','feedback>curation'], title:'Feedback becomes training data',
+   text:'Thumbs up, thumbs down and corrections are collected, reviewed and turned into new examples and preference pairs.'},
+  {focus:'registry', edges:['curation>training','training>finetune','finetune>evals','evals>registry','registry>cluster'], title:'The loop closes',
+   text:'Periodically the model is fine-tuned on the new data, evaluated and red-teamed, stored in the registry, and deployed back to the inference cluster.'}
+];
+
+const layerById = Object.fromEntries(LAYERS.map(l => [l.id, l]));
+const nodeById = Object.fromEntries(NODES.map(n => [n.id, n]));
+const EDGES = EDGE_DEFS.map(d => ({from:d[0], to:d[1], type:d[2], label:d[3], key:d[0] + '>' + d[1]}));
+const edgeByKey = Object.fromEntries(EDGES.map(e => [e.key, e]));
+const SPINE_X = -31, PLAT_W = 50, PLAT_D = 19;
+const SPEED = {request:9, pipeline:6, ops:5};
+
+const state = {spacing:11, hidden:new Set(), flows:{request:true, pipeline:true, ops:true}, labels:true,
+  selected:null, hovered:null, hoverEdge:null, step:-1, playing:false, focus:null, motion:!reduceMotion};
+
+function levelOf(n){ return n.layer === 'ops' ? n.level : layerById[n.layer].level; }
+function nodeVisible(n){ return !state.hidden.has(n.layer); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function flowColor(type){ const v = cssVar(FLOWS[type].css); return new THREE.Color(v || '#888888'); }
+function clamp01(x){ return x < 0 ? 0 : x > 1 ? 1 : x; }
+
+/* ------------------------------------------------------------------ */
+/*  Renderer, scene, camera                                            */
+/* ------------------------------------------------------------------ */
+const appEl = document.getElementById('app');
+const stage = document.getElementById('stage');
+const labelsEl = document.getElementById('labels');
+let renderer;
+try { renderer = new THREE.WebGLRenderer({antialias:true, alpha:true}); }
+catch (e) { fail('This device or browser can’t display WebGL graphics. Try a current version of Chrome, Edge or Firefox with hardware acceleration turned on.'); return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.setClearColor(0x000000, 0);
+stage.appendChild(renderer.domElement);
+const canvas = renderer.domElement;
+canvas.setAttribute('aria-label', '3D model of an AI system architecture. Use the architecture tree or search to browse components.');
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.5, 2000);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.screenSpacePanning = true;
+controls.minDistance = 2; controls.maxDistance = 320;
+controls.rotateSpeed = 0.75; controls.panSpeed = 0.9; controls.zoomSpeed = 1.0;
+controls.autoRotateSpeed = 0.7;
+controls.maxPolarAngle = Math.PI;
+controls.addEventListener('change', invalidate);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x7a8394, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(30, 80, 50); scene.add(sun);
+const fill = new THREE.DirectionalLight(0xffffff, 0.25); fill.position.set(-40, 20, -30); scene.add(fill);
+
+let grid = null;
+function buildGrid(){
+  if (grid){ scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+  grid = new THREE.GridHelper(180, 60, new THREE.Color(cssVar('--grid-center') || '#9aa6ba'), new THREE.Color(cssVar('--grid') || '#bcc5d4'));
+  grid.material.transparent = true; grid.material.opacity = 0.6; grid.material.depthWrite = false;
+  grid.position.set(-4, -5, 0);
+  scene.add(grid);
+  invalidate();
+}
+buildGrid();
+
+/* ------------------------------------------------------------------ */
+/*  Shapes                                                             */
+/* ------------------------------------------------------------------ */
+function buildShape(shape, hex, big){
+  const g = new THREE.Group(); const mats = []; const lines = [];
+  const base = new THREE.Color(hex);
+  const light = base.clone().lerp(new THREE.Color('#ffffff'), 0.55);
+  function std(flat){
+    const m = new THREE.MeshStandardMaterial({color:base, roughness:0.48, metalness:0.12, emissive:base, emissiveIntensity:0.12, transparent:true, flatShading:!!flat});
+    mats.push(m); return m;
+  }
+  function basic(c){ const m = new THREE.MeshBasicMaterial({color:c, transparent:true}); mats.push(m); return m; }
+  function add(geo, x, y, z, o){
+    o = o || {};
+    const mesh = new THREE.Mesh(geo, o.mat || std(o.flat));
+    mesh.position.set(x, y, z);
+    if (o.rot) mesh.rotation.set(o.rot[0], o.rot[1], o.rot[2]);
+    g.add(mesh);
+    if (o.outline){
+      const lm = new THREE.LineBasicMaterial({color:0xffffff, transparent:true, opacity:0.4});
+      const ls = new THREE.LineSegments(new THREE.EdgesGeometry(geo, o.thr || 1), lm);
+      ls.position.copy(mesh.position); ls.rotation.copy(mesh.rotation);
+      g.add(ls); lines.push(lm);
+    }
+    return mesh;
+  }
+  let h = 2, spin = null;
+  switch (shape){
+    case 'box':
+      add(new THREE.BoxGeometry(3.6, 1.5, 3.4), 0, 0.75, 0, {outline:true}); h = 1.5; break;
+    case 'screen':
+      add(new THREE.BoxGeometry(1.8, 0.14, 1.1), 0, 0.07, 0);
+      add(new THREE.BoxGeometry(0.35, 0.9, 0.35), 0, 0.55, 0);
+      add(new THREE.BoxGeometry(4, 2.4, 0.28), 0, 2.15, 0, {outline:true});
+      add(new THREE.BoxGeometry(3.5, 1.95, 0.04), 0, 2.15, 0.16, {mat:basic(light)});
+      h = 3.35; break;
+    case 'gate':
+      add(new THREE.BoxGeometry(4.4, 0.5, 2.4), 0, 0.25, 0, {outline:true});
+      add(new THREE.TorusGeometry(1.5, 0.34, 16, 48), 0, 2.36, 0, {rot:[0, Math.PI/2, 0]});
+      h = 4.2; break;
+    case 'agent':
+      spin = add(new THREE.IcosahedronGeometry(1.8, 0), 0, 2.1, 0, {outline:true, flat:true});
+      add(new THREE.TorusGeometry(2.6, 0.07, 8, 72), 0, 2.1, 0, {rot:[Math.PI/2.3, 0, 0.2], mat:basic(light)});
+      h = 3.9; break;
+    case 'router':
+      spin = add(new THREE.OctahedronGeometry(1.7, 0), 0, 1.85, 0, {outline:true, flat:true}); h = 3.6; break;
+    case 'shield':
+      add(new THREE.CylinderGeometry(2, 2, 0.9, 6), 0, 0.45, 0, {outline:true});
+      add(new THREE.CylinderGeometry(1.1, 1.35, 0.9, 6), 0, 1.35, 0, {outline:true});
+      h = 1.8; break;
+    case 'pyramid':
+      add(new THREE.ConeGeometry(2.1, 2.6, 4), 0, 1.3, 0, {outline:true, flat:true, rot:[0, Math.PI/4, 0]}); h = 2.6; break;
+    case 'db': {
+      const r = big ? 2.4 : 1.7;
+      for (let i = 0; i < 3; i++) add(new THREE.CylinderGeometry(r, r, 0.7, 40), 0, 0.35 + i*0.85, 0, {outline:true, thr:20});
+      h = 2.4; break;
+    }
+    case 'cluster': {
+      const led = basic(light);
+      [[-0.85,-0.85],[0.85,-0.85],[-0.85,0.85],[0.85,0.85]].forEach(function(p){
+        add(new THREE.BoxGeometry(1.4, 2.6, 1.4), p[0], 1.3, p[1], {outline:true});
+        for (let k = 0; k < 4; k++) add(new THREE.BoxGeometry(0.9, 0.08, 0.04), p[0], 0.55 + k*0.5, p[1] + 0.72, {mat:led});
+      });
+      h = 2.6; break;
+    }
+    case 'tools':
+      add(new THREE.CylinderGeometry(1.6, 1.8, 0.35, 32), 0, 0.175, 0, {outline:true, thr:20});
+      spin = add(new THREE.TorusKnotGeometry(0.8, 0.26, 96, 12), 0, 1.95, 0);
+      h = 3.1; break;
+    case 'sources':
+      add(new THREE.BoxGeometry(1.2, 1.7, 1.2), -1.1, 0.85, -0.6, {outline:true});
+      add(new THREE.CylinderGeometry(0.7, 0.7, 2.3, 28), 1.0, 1.15, -0.4, {outline:true, thr:20});
+      add(new THREE.BoxGeometry(1.6, 1.0, 1.1), -0.1, 0.5, 1.2, {outline:true});
+      h = 2.3; break;
+    case 'pipe':
+      add(new THREE.CylinderGeometry(0.75, 0.75, 4.4, 32), 0, 1.15, 0, {rot:[0, 0, Math.PI/2], outline:true, thr:20});
+      [-1.2, 1.2].forEach(function(x){
+        add(new THREE.BoxGeometry(0.45, 0.45, 1.0), x, 0.22, 0);
+        add(new THREE.TorusGeometry(0.84, 0.1, 8, 32), x, 1.15, 0, {rot:[0, Math.PI/2, 0], mat:basic(light)});
+      });
+      h = 1.9; break;
+    case 'sphere':
+      spin = add(new THREE.SphereGeometry(1.35, 32, 20), 0, 0, 0);
+      add(new THREE.TorusGeometry(2.0, 0.06, 8, 64), 0, 0, 0, {rot:[Math.PI/2, 0, 0], mat:basic(light)});
+      h = 2.7; break;
+  }
+  return {group:g, mats:mats, lines:lines, height:h, spin:spin};
+}
+
+/* ------------------------------------------------------------------ */
+/*  Build layers, spine, nodes, edges                                  */
+/* ------------------------------------------------------------------ */
+const surfaces = [];
+const layerGroups = {};
+LAYERS.forEach(function(L){
+  if (L.spine) return;
+  const g = new THREE.Group();
+  const col = new THREE.Color(L.color);
+  const geo = new THREE.BoxGeometry(PLAT_W, 0.4, PLAT_D);
+  const plat = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:col, transparent:true, opacity:0.16, roughness:0.9, metalness:0, depthWrite:false}));
+  plat.userData.layerId = L.id; surfaces.push(plat);
+  g.add(plat);
+  g.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({color:col, transparent:true, opacity:0.8})));
+  scene.add(g);
+  layerGroups[L.id] = g;
+});
+
+const opsGroup = new THREE.Group(); scene.add(opsGroup); layerGroups.ops = opsGroup;
+const opsCol = new THREE.Color(layerById.ops.color);
+const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 1, 16), new THREE.MeshStandardMaterial({color:opsCol, transparent:true, opacity:0.55, roughness:0.6}));
+pillar.position.x = SPINE_X; opsGroup.add(pillar);
+const struts = [0,1,2,3,4].map(function(){
+  const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1, 8), new THREE.MeshBasicMaterial({color:opsCol, transparent:true, opacity:0.45}));
+  m.rotation.z = Math.PI/2; opsGroup.add(m); return m;
+});
+
+const pickables = [];
+NODES.forEach(function(n){
+  const L = layerById[n.layer];
+  const b = buildShape(n.shape, L.color, n.big);
+  n.group = b.group; n.mats = b.mats; n.lineMats = b.lines; n.height = b.height; n.spin = b.spin;
+  n.isSpine = n.layer === 'ops';
+  if (n.isSpine){ n.x = SPINE_X; n.z = 0; n.group.position.set(n.x, 0, n.z); opsGroup.add(n.group); }
+  else { n.group.position.set(n.x, 0.2, n.z); layerGroups[n.layer].add(n.group); }
+  n.group.traverse(function(o){ if (o.isMesh){ o.userData.nodeId = n.id; pickables.push(o); } });
+  const el = document.createElement('div');
+  el.className = 'label'; el.style.setProperty('--c', L.color);
+  el.appendChild(document.createElement('i'));
+  el.appendChild(document.createTextNode(n.name));
+  labelsEl.appendChild(el);
+  n.labelEl = el; n.dim = false; n.lw = 80; n.lh = 24;
+});
+
+LAYERS.forEach(function(L){
+  const el = document.createElement('div');
+  el.className = 'layer-label'; el.style.setProperty('--c', L.color);
+  el.textContent = L.name;
+  labelsEl.appendChild(el);
+  L.labelEl = el;
+});
+
+const partGeo = new THREE.SphereGeometry(0.3, 12, 8);
+const partMats = {};
+Object.keys(FLOWS).forEach(function(k){ partMats[k] = new THREE.MeshBasicMaterial({color:flowColor(k)}); });
+const edgePicks = [];
+const pickMat = new THREE.MeshBasicMaterial();
+EDGES.forEach(function(e){
+  e.mat = new THREE.MeshBasicMaterial({color:flowColor(e.type), transparent:true, opacity:e.type === 'ops' ? 0.4 : 0.55, depthWrite:false});
+  e.base = e.mat.opacity; e.rest = e.base; e.parts = []; e.phase = Math.random(); e.on = true; e.visible = true; e.hot = false; e.mesh = null; e.pick = null;
+});
+
+function makeCurve(a, b, sameLevel){
+  if (sameLevel){
+    const mid = a.clone().add(b).multiplyScalar(0.5);
+    mid.y += 1.2 + a.distanceTo(b) * 0.12;
+    return new THREE.QuadraticBezierCurve3(a.clone(), mid, b.clone());
+  }
+  const dy = b.y - a.y;
+  return new THREE.CubicBezierCurve3(a.clone(), new THREE.Vector3(a.x, a.y + dy*0.45, a.z), new THREE.Vector3(b.x, b.y - dy*0.45, b.z), b.clone());
+}
+
+function buildEdge(e){
+  const a = nodeById[e.from], b = nodeById[e.to];
+  e.curve = makeCurve(a.center, b.center, levelOf(a) === levelOf(b));
+  e.length = e.curve.getLength();
+  const radius = e.type === 'ops' ? 0.08 : 0.14;
+  const segs = Math.min(140, Math.max(24, Math.round(e.length * 1.6)));
+  const geo = new THREE.TubeGeometry(e.curve, segs, radius, 6, false);
+  if (e.mesh){ e.mesh.geometry.dispose(); e.mesh.geometry = geo; }
+  else { e.mesh = new THREE.Mesh(geo, e.mat); scene.add(e.mesh); }
+  /* A fatter, never-rendered copy of the tube that is easy to hit with the pointer */
+  const pgeo = new THREE.TubeGeometry(e.curve, Math.max(12, Math.round(segs / 2)), 0.55, 5, false);
+  if (e.pick){ e.pick.geometry.dispose(); e.pick.geometry = pgeo; }
+  else { e.pick = new THREE.Mesh(pgeo, pickMat); e.pick.userData.edge = e; edgePicks.push(e.pick); }
+  const want = Math.max(1, Math.round(e.length / 11));
+  while (e.parts.length < want){ const p = new THREE.Mesh(partGeo, partMats[e.type]); scene.add(p); e.parts.push(p); }
+  while (e.parts.length > want){ scene.remove(e.parts.pop()); }
+}
+
+function layout(){
+  const S = state.spacing;
+  LAYERS.forEach(function(L){ if (!L.spine) layerGroups[L.id].position.y = L.level * S; });
+  NODES.forEach(function(n){
+    const y = levelOf(n) * S;
+    if (n.isSpine){
+      n.group.position.y = y;
+      n.center = new THREE.Vector3(n.x, y, n.z);
+      n.anchor = new THREE.Vector3(n.x, y + 2.2, n.z);
+    } else {
+      n.center = new THREE.Vector3(n.x, y + 0.2 + n.height/2, n.z);
+      n.anchor = new THREE.Vector3(n.x, y + 0.2 + n.height + 0.9, n.z);
+    }
+  });
+  const top = 4 * S;
+  pillar.scale.y = top + 6; pillar.position.y = top / 2;
+  struts.forEach(function(m, i){ m.scale.y = 4.6; m.position.set(-27.3, i * S, 0); });
+  LAYERS.forEach(function(L){
+    L.anchor = L.spine ? new THREE.Vector3(SPINE_X, top + 4.2, 0)
+                       : new THREE.Vector3(-PLAT_W/2 + 0.6, L.level * S + 0.6, PLAT_D/2 + 0.4);
+  });
+  EDGES.forEach(buildEdge);
+  invalidate(); queueHash();
+}
+
+function updateVisibility(){
+  LAYERS.forEach(function(L){ layerGroups[L.id].visible = !state.hidden.has(L.id); });
+  EDGES.forEach(function(e){
+    e.visible = state.flows[e.type] && nodeVisible(nodeById[e.from]) && nodeVisible(nodeById[e.to]);
+    e.mesh.visible = e.visible;
+  });
+  if (state.hoverEdge && !state.hoverEdge.visible) setHoverEdge(null);
+  if (state.selected && !nodeVisible(nodeById[state.selected])) deselect();
+  invalidate(); queueHash();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Highlighting                                                       */
+/* ------------------------------------------------------------------ */
+function applyHighlight(){
+  let actN = null, actE = null, focus = null;
+  if (state.step >= 0){
+    const s = STEPS[state.step];
+    actE = new Set(s.edges); actN = new Set([s.focus]);
+    s.edges.forEach(function(k){ const e = edgeByKey[k]; actN.add(e.from); actN.add(e.to); });
+    focus = s.focus;
+  } else if (state.selected){
+    const id = state.selected;
+    actN = new Set([id]); actE = new Set();
+    EDGES.forEach(function(e){ if (e.from === id || e.to === id){ actE.add(e.key); actN.add(e.from); actN.add(e.to); } });
+    focus = id;
+  }
+  state.focus = focus;
+  NODES.forEach(function(n){
+    const on = !actN || actN.has(n.id);
+    const op = on ? 1 : 0.16;
+    n.mats.forEach(function(m){ m.opacity = op; m.depthWrite = on; });
+    n.lineMats.forEach(function(m){ m.opacity = 0.4 * op; });
+    n.dim = !on;
+    n.labelEl.classList.toggle('hl', n.id === focus);
+  });
+  EDGES.forEach(function(e){
+    const on = !actE || actE.has(e.key);
+    e.on = on; e.hot = !!actE && on;
+    e.rest = actE ? (on ? 0.95 : 0.05) : e.base;
+    e.mat.opacity = e === state.hoverEdge ? 1 : e.rest;
+  });
+  if (state.hoverEdge && !state.hoverEdge.on) setHoverEdge(null);
+  invalidate();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Camera motion                                                      */
+/* ------------------------------------------------------------------ */
+let tween = null;
+function aspectFactor(){ const a = camera.aspect || 1; return a < 1.25 ? Math.min(2.3, 1.25 / a) : 1; }
+function sceneCenter(){ return new THREE.Vector3(-4, 2 * state.spacing, 0); }
+function homeView(){
+  const S = state.spacing;
+  const target = sceneCenter();
+  const dir = new THREE.Vector3(0.58, 0.36, 0.73).normalize();
+  const dist = (52 + 2.4*S) * aspectFactor();
+  return {pos:target.clone().addScaledVector(dir, dist), target:target};
+}
+function flyTo(pos, target, dur){
+  if (dur === undefined) dur = 1100;
+  if (reduceMotion) dur = 0;
+  invalidate();
+  if (dur === 0){ camera.position.copy(pos); controls.target.copy(target); controls.update(); tween = null; queueHash(); return; }
+  /* Big changes of direction travel on an arc around the target, so the camera never cuts through the scene */
+  const o0 = camera.position.clone().sub(controls.target), o1 = pos.clone().sub(target);
+  const r0 = o0.length(), r1 = o1.length();
+  const d0 = o0.clone().normalize(), d1 = o1.clone().normalize();
+  const arc = r0 > 1e-4 && r1 > 1e-4 && d0.angleTo(d1) > 0.9;
+  tween = {p0:camera.position.clone(), t0:controls.target.clone(), p1:pos.clone(), t1:target.clone(), start:performance.now(), dur:dur,
+    arc:arc, r0:r0, r1:r1, d0:d0, q:arc ? new THREE.Quaternion().setFromUnitVectors(d0, d1) : null};
+}
+function viewDir(){ return camera.position.clone().sub(controls.target).normalize(); }
+function flyToIds(ids, minDist){
+  const box = new THREE.Box3();
+  ids.forEach(function(id){ box.expandByPoint(nodeById[id].center); });
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3()).length();
+  const dist = Math.max(minDist || 22, size * 1.05 + 18) * aspectFactor();
+  flyTo(c.clone().addScaledVector(viewDir(), dist), c);
+}
+function zoomBy(f){
+  const off = camera.position.clone().sub(controls.target);
+  const len = THREE.MathUtils.clamp(off.length() * f, controls.minDistance, controls.maxDistance);
+  flyTo(controls.target.clone().addScaledVector(off.normalize(), len), controls.target.clone(), 380);
+}
+function goHome(){ const h = homeView(); flyTo(h.pos, h.target, 1200); }
+
+/* Orbit pivot: the camera stays where it is and turns to orbit a new point */
+function setPivot(point){
+  flyTo(camera.position.clone(), point.clone(), 450);
+  if (tween) tween.arc = false;
+}
+
+/* Preset views */
+const VIEWS = {
+  top:{name:'Top', key:'1', dir:[0, 1, 0.001]},
+  front:{name:'Front', key:'2', dir:[0, 0.12, 1]},
+  side:{name:'Side', key:'3', dir:[1, 0.12, 0]},
+  bottom:{name:'Bottom', key:'4', dir:[0, -1, 0.001]}
+};
+function goView(id){
+  const S = state.spacing, v = VIEWS[id];
+  const target = sceneCenter();
+  const dir = new THREE.Vector3(v.dir[0], v.dir[1], v.dir[2]).normalize();
+  const base = (id === 'top' || id === 'bottom') ? 72 + 2*S : id === 'side' ? 70 + 3*S : 54 + 2.4*S;
+  flyTo(target.clone().addScaledVector(dir, base * aspectFactor()), target, 1100);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Shareable link                                                     */
+/* ------------------------------------------------------------------ */
+let hashTimer = null;
+function queueHash(){ clearTimeout(hashTimer); hashTimer = setTimeout(writeHash, 350); }
+function round1(x){ return Math.round(x * 10) / 10; }
+function buildHash(){
+  const p = camera.position, t = controls.target;
+  const parts = ['c=' + [p.x, p.y, p.z, t.x, t.y, t.z].map(round1).join(',')];
+  if (state.selected) parts.push('n=' + state.selected);
+  if (state.spacing !== 11) parts.push('s=' + state.spacing);
+  if (state.hidden.size) parts.push('h=' + Array.from(state.hidden).join('.'));
+  const off = Object.keys(state.flows).filter(function(k){ return !state.flows[k]; });
+  if (off.length) parts.push('f=' + off.join('.'));
+  return '#' + parts.join('&');
+}
+function writeHash(){
+  if (tween){ queueHash(); return; }
+  try { history.replaceState(null, '', buildHash()); } catch (e) {}
+}
+function readHash(){
+  try {
+    const h = location.hash.replace(/^#/, '');
+    if (!h) return null;
+    const out = {};
+    h.split('&').forEach(function(kv){ const i = kv.indexOf('='); if (i > 0) out[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+    return out;
+  } catch (e) { return null; }
+}
+const toastEl = document.getElementById('toast');
+let toastTimer = null;
+function toast(msg){
+  toastEl.textContent = msg; toastEl.hidden = false;
+  clearTimeout(toastTimer); toastTimer = setTimeout(function(){ toastEl.hidden = true; }, 1900);
+}
+function legacyCopy(text){
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) {}
+  ta.remove();
+  return ok;
+}
+document.getElementById('copyLink').addEventListener('click', function(){
+  clearTimeout(hashTimer);
+  const hash = buildHash();
+  try { history.replaceState(null, '', hash); } catch (e) {}
+  const url = location.href.split('#')[0] + hash;
+  function done(ok){ toast(ok ? 'Link copied' : 'Copy the link from the address bar'); }
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(function(){ done(true); }, function(){ done(legacyCopy(url)); });
+  } else done(legacyCopy(url));
+});
+
+/* ------------------------------------------------------------------ */
+/*  UI: architecture tree                                              */
+/* ------------------------------------------------------------------ */
+const layerList = document.getElementById('layerList');
+const flowList = document.getElementById('flowList');
+const blockCount = document.getElementById('blockCount');
+const resetSeen = document.getElementById('resetSeen');
+const layerChecks = {}, flowChecks = {}, layerWraps = {}, layerBtns = {}, progEls = {}, leafEls = {}, nodesIn = {};
+const TREE_ORDER = ['experience','orchestration','inference','training','data','ops'];
+const SVG_CHEV = '<svg class="chev" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>';
+const SVG_FOLD = '<svg class="fold" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+const SVG_FILE = '<svg class="ico i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/></svg>';
+const SVG_CHECK = '<svg class="ico i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/></svg>';
+
+/* Blocks you have opened get a tick; remembered in this browser */
+const SEEN_KEY = 'ai-arch-3d.seen';
+const seen = new Set();
+try { JSON.parse(localStorage.getItem(SEEN_KEY) || '[]').forEach(function(id){ if (nodeById[id]) seen.add(id); }); } catch (e) {}
+function saveSeen(){ try { localStorage.setItem(SEEN_KEY, JSON.stringify(Array.from(seen))); } catch (e) {} }
+
+TREE_ORDER.forEach(function(id, idx){
+  const L = layerById[id];
+  const nodes = NODES.filter(function(n){ return n.layer === id; });
+  nodesIn[id] = nodes;
+  const num = (idx + 1 < 10 ? '0' : '') + (idx + 1);
+  const wrap = document.createElement('div');
+  wrap.className = 'layer'; wrap.style.setProperty('--c', L.color);
+  wrap.innerHTML =
+    '<div class="layer-row">' +
+      '<button class="layer-name" aria-expanded="false" title="' + esc(L.blurb) + '">' + SVG_CHEV + SVG_FOLD +
+        '<span class="nm">' + num + '. ' + esc(L.name) + '</span><small class="prog"></small></button>' +
+      '<label class="vis" title="Show or hide this layer"><input type="checkbox" checked aria-label="Show ' + esc(L.name) + '"><span></span></label>' +
+    '</div>' +
+    '<div class="layer-body">' +
+      nodes.map(function(n){
+        return '<button class="leaf" data-id="' + n.id + '"><span class="pill">' + SVG_FILE + SVG_CHECK + '<span>' + esc(n.name) + '</span></span></button>';
+      }).join('') +
+    '</div>';
+  const cb = wrap.querySelector('input');
+  cb.addEventListener('change', function(){
+    if (cb.checked) state.hidden.delete(id); else state.hidden.add(id);
+    wrap.classList.toggle('dimmed', !cb.checked);
+    updateVisibility();
+  });
+  layerChecks[id] = cb;
+  const nameBtn = wrap.querySelector('.layer-name');
+  nameBtn.addEventListener('click', function(){
+    const open = !wrap.classList.contains('open');
+    wrap.classList.toggle('open', open);
+    nameBtn.setAttribute('aria-expanded', String(open));
+    if (open){
+      if (state.hidden.has(id)){ state.hidden.delete(id); cb.checked = true; wrap.classList.remove('dimmed'); updateVisibility(); }
+      flyToIds(nodes.map(function(n){ return n.id; }), 30);
+    }
+  });
+  wrap.querySelectorAll('.leaf').forEach(function(lf){
+    leafEls[lf.dataset.id] = lf;
+    lf.addEventListener('click', function(){
+      if (state.hidden.has(id)){ state.hidden.delete(id); cb.checked = true; wrap.classList.remove('dimmed'); updateVisibility(); }
+      select(lf.dataset.id, true);
+    });
+  });
+  layerWraps[id] = wrap; layerBtns[id] = nameBtn; progEls[id] = wrap.querySelector('.prog');
+  layerList.appendChild(wrap);
+});
+blockCount.textContent = NODES.length + ' blocks';
+
+function syncTree(reveal){
+  Object.keys(leafEls).forEach(function(id){
+    const el = leafEls[id], on = id === state.selected;
+    el.classList.toggle('on', on);
+    el.classList.toggle('seen', seen.has(id));
+    if (on) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
+  });
+  TREE_ORDER.forEach(function(id){
+    const ns = nodesIn[id];
+    progEls[id].textContent = ns.filter(function(n){ return seen.has(n.id); }).length + '/' + ns.length;
+  });
+  resetSeen.hidden = seen.size === 0;
+  if (reveal && state.selected){
+    const lid = nodeById[state.selected].layer;
+    layerWraps[lid].classList.add('open');
+    layerBtns[lid].setAttribute('aria-expanded', 'true');
+    const leaf = leafEls[state.selected];
+    if (leaf.offsetParent && leaf.scrollIntoView) leaf.scrollIntoView({block:'nearest'});
+  }
+}
+resetSeen.addEventListener('click', function(){ seen.clear(); saveSeen(); syncTree(false); });
+
+Object.keys(FLOWS).forEach(function(k){
+  const f = FLOWS[k];
+  const row = document.createElement('label');
+  row.className = 'flow-row'; row.style.setProperty('--fc', 'var(' + f.css + ')');
+  row.innerHTML = '<input type="checkbox" checked><span class="flow-swatch"></span><span><b>' + esc(f.name) + '</b><small>' + esc(f.desc) + '</small></span>';
+  const cb = row.querySelector('input');
+  cb.addEventListener('change', function(){ state.flows[k] = cb.checked; updateVisibility(); });
+  flowChecks[k] = cb;
+  flowList.appendChild(row);
+});
+
+const viewList = document.getElementById('viewList');
+[['home', 'Home', 'R']].concat(Object.keys(VIEWS).map(function(k){ return [k, VIEWS[k].name, VIEWS[k].key]; })).forEach(function(v){
+  const b = document.createElement('button');
+  b.className = 'vbtn'; b.textContent = v[1]; b.title = v[1] + ' view (' + v[2] + ')';
+  b.addEventListener('click', function(){ if (v[0] === 'home') goHome(); else goView(v[0]); });
+  viewList.appendChild(b);
+});
+
+function syncControls(){
+  Object.keys(layerChecks).forEach(function(id){
+    const shown = !state.hidden.has(id);
+    layerChecks[id].checked = shown;
+    layerWraps[id].classList.toggle('dimmed', !shown);
+  });
+  Object.keys(flowChecks).forEach(function(k){ flowChecks[k].checked = state.flows[k]; });
+}
+
+document.getElementById('showAll').addEventListener('click', function(){
+  state.hidden.clear(); Object.keys(state.flows).forEach(function(k){ state.flows[k] = true; });
+  syncControls(); updateVisibility();
+});
+
+const spacingInput = document.getElementById('spacing');
+const spacingOut = document.getElementById('spacingOut');
+let relayoutQueued = false;
+function showSpacing(){ spacingOut.textContent = state.spacing.toFixed(1) + ' m'; }
+spacingInput.addEventListener('input', function(){
+  state.spacing = parseFloat(spacingInput.value); showSpacing();
+  if (!relayoutQueued){ relayoutQueued = true; requestAnimationFrame(function(){ relayoutQueued = false; layout(); updateVisibility(); }); }
+});
+showSpacing();
+
+const leftEl = document.getElementById('left');
+const layersBtn = document.getElementById('layersBtn');
+layersBtn.addEventListener('click', function(){
+  const open = !leftEl.classList.contains('open');
+  leftEl.classList.toggle('open', open);
+  layersBtn.setAttribute('aria-expanded', String(open));
+});
+
+/* ------------------------------------------------------------------ */
+/*  UI: search                                                         */
+/* ------------------------------------------------------------------ */
+const searchEl = document.getElementById('search');
+const resultsEl = document.getElementById('results');
+let resItems = [], resIdx = 0;
+function runSearch(){
+  const q = searchEl.value.trim().toLowerCase();
+  resItems = []; resIdx = 0;
+  if (!q){ resultsEl.innerHTML = ''; return; }
+  const scored = [];
+  NODES.forEach(function(n){
+    const name = n.name.toLowerCase();
+    let s = 0;
+    if (name.indexOf(q) === 0) s = 4;
+    else if (name.indexOf(q) > 0) s = 3;
+    else if (n.tech.join(' ').toLowerCase().indexOf(q) >= 0) s = 2;
+    else if ((layerById[n.layer].name + ' ' + n.desc + ' ' + n.resp.join(' ')).toLowerCase().indexOf(q) >= 0) s = 1;
+    if (s) scored.push({n:n, s:s});
+  });
+  scored.sort(function(a, b){ return b.s - a.s; });
+  resItems = scored.slice(0, 7).map(function(x){ return x.n; });
+  resultsEl.innerHTML = resItems.length
+    ? resItems.map(function(n, i){
+        const L = layerById[n.layer];
+        return '<button class="res' + (i === 0 ? ' act' : '') + '" data-id="' + n.id + '" style="--c:' + L.color + '"><i></i><b>' + esc(n.name) + '</b><small>' + esc(L.name) + '</small></button>';
+      }).join('')
+    : '<div class="res-none">No matching component</div>';
+}
+function markResult(){
+  resultsEl.querySelectorAll('.res').forEach(function(el, i){ el.classList.toggle('act', i === resIdx); });
+}
+function chooseResult(id){
+  const n = nodeById[id];
+  if (!nodeVisible(n)){ state.hidden.delete(n.layer); syncControls(); updateVisibility(); }
+  select(id, true);
+  searchEl.value = ''; runSearch(); searchEl.blur();
+}
+searchEl.addEventListener('input', runSearch);
+searchEl.addEventListener('keydown', function(ev){
+  if (ev.key === 'ArrowDown' && resItems.length){ ev.preventDefault(); resIdx = (resIdx + 1) % resItems.length; markResult(); }
+  else if (ev.key === 'ArrowUp' && resItems.length){ ev.preventDefault(); resIdx = (resIdx - 1 + resItems.length) % resItems.length; markResult(); }
+  else if (ev.key === 'Enter' && resItems.length){ ev.preventDefault(); chooseResult(resItems[resIdx].id); }
+  else if (ev.key === 'Escape'){ searchEl.value = ''; runSearch(); searchEl.blur(); }
+});
+resultsEl.addEventListener('click', function(ev){
+  const b = ev.target.closest('.res');
+  if (b) chooseResult(b.dataset.id);
+});
+
+/* ------------------------------------------------------------------ */
+/*  UI: details                                                        */
+/* ------------------------------------------------------------------ */
+const detailEl = document.getElementById('detail');
+const X_SVG = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+function renderDetail(n){
+  const L = layerById[n.layer];
+  const outs = EDGES.filter(function(e){ return e.from === n.id; });
+  const ins = EDGES.filter(function(e){ return e.to === n.id; });
+  function row(e, other){
+    return '<button class="conn" data-id="' + other.id + '" style="--fc:var(' + FLOWS[e.type].css + ')"><i></i><b>' + esc(other.name) + '</b><small>' + esc(e.label) + '</small></button>';
+  }
+  detailEl.style.setProperty('--c', L.color);
+  detailEl.innerHTML =
+    '<div class="d-top"><span class="badge"><i></i>' + esc(L.name) + '</span><button class="x" data-act="close" aria-label="Close details">' + X_SVG + '</button></div>' +
+    '<h2>' + esc(n.name) + '</h2>' +
+    '<p class="d-desc">' + esc(n.desc) + '</p>' +
+    '<h3>What it handles</h3><ul>' + n.resp.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+    '<h3>Common tools</h3><div class="tech">' + n.tech.map(function(t){ return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' +
+    (ins.length ? '<h3>Receives from</h3><div class="conns">' + ins.map(function(e){ return row(e, nodeById[e.from]); }).join('') + '</div>' : '') +
+    (outs.length ? '<h3>Sends to</h3><div class="conns">' + outs.map(function(e){ return row(e, nodeById[e.to]); }).join('') + '</div>' : '') +
+    '<div class="d-actions"><button class="btn primary" data-act="fly">Zoom to component</button></div>';
+  detailEl.hidden = false; detailEl.scrollTop = 0;
+}
+detailEl.addEventListener('click', function(ev){
+  const t = ev.target.closest('[data-act],[data-id]');
+  if (!t) return;
+  if (t.dataset.act === 'close') deselect();
+  else if (t.dataset.act === 'fly' && state.selected) flyToIds([state.selected]);
+  else if (t.dataset.id){
+    const n = nodeById[t.dataset.id];
+    if (!nodeVisible(n)){ state.hidden.delete(n.layer); syncControls(); updateVisibility(); }
+    select(t.dataset.id, true);
+  }
+});
+
+function select(id, fly){
+  if (state.step >= 0) exitTour();
+  state.selected = id;
+  seen.add(id); saveSeen();
+  applyHighlight(); renderDetail(nodeById[id]); syncTree(true);
+  if (fly) flyToIds([id]);
+  queueHash();
+}
+function deselect(){
+  state.selected = null;
+  applyHighlight(); detailEl.hidden = true; syncTree(false);
+  queueHash();
+}
+
+/* ------------------------------------------------------------------ */
+/*  UI: toolbar                                                        */
+/* ------------------------------------------------------------------ */
+const spinBtn = document.getElementById('spinBtn');
+const labelsBtn = document.getElementById('labelsBtn');
+const motionBtn = document.getElementById('motionBtn');
+const tourBtn = document.getElementById('tourBtn');
+function toggleSpin(){ controls.autoRotate = !controls.autoRotate; spinBtn.setAttribute('aria-pressed', String(controls.autoRotate)); poke(); }
+function toggleLabels(){
+  state.labels = !state.labels;
+  labelsEl.style.display = state.labels ? '' : 'none';
+  labelsBtn.setAttribute('aria-pressed', String(state.labels));
+  if (state.labels) measureLabels();
+  invalidate();
+}
+function toggleMotion(){ state.motion = !state.motion; motionBtn.setAttribute('aria-pressed', String(state.motion)); poke(); }
+motionBtn.setAttribute('aria-pressed', String(state.motion));
+document.getElementById('zoomIn').addEventListener('click', function(){ zoomBy(0.72); });
+document.getElementById('zoomOut').addEventListener('click', function(){ zoomBy(1.38); });
+document.getElementById('home').addEventListener('click', goHome);
+spinBtn.addEventListener('click', toggleSpin);
+labelsBtn.addEventListener('click', toggleLabels);
+motionBtn.addEventListener('click', toggleMotion);
+tourBtn.addEventListener('click', function(){ if (state.step >= 0) exitTour(); else startTour(); });
+
+/* ------------------------------------------------------------------ */
+/*  Request tour                                                       */
+/* ------------------------------------------------------------------ */
+const tourEl = document.getElementById('tour');
+const hintEl = document.getElementById('hint');
+const tCount = document.getElementById('tCount'), tBar = document.getElementById('tBar');
+const tTitle = document.getElementById('tTitle'), tText = document.getElementById('tText');
+const tPrev = document.getElementById('tPrev'), tNext = document.getElementById('tNext'), tPlay = document.getElementById('tPlay');
+const STEP_MS = 7500;
+let tourTimer = null;
+
+function startTour(){
+  if (state.selected) deselect();
+  state.hidden.clear(); Object.keys(state.flows).forEach(function(k){ state.flows[k] = true; });
+  syncControls(); updateVisibility();
+  tourEl.hidden = false; hintEl.classList.add('hide');
+  tourBtn.setAttribute('aria-pressed', 'true');
+  leftEl.classList.remove('open'); layersBtn.setAttribute('aria-expanded', 'false');
+  state.playing = !reduceMotion;
+  goStep(0);
+}
+function exitTour(){
+  clearTimeout(tourTimer); state.playing = false; state.step = -1;
+  tourEl.hidden = true; hintEl.classList.remove('hide');
+  tourBtn.setAttribute('aria-pressed', 'false');
+  applyHighlight();
+}
+function goStep(i){
+  i = Math.max(0, Math.min(STEPS.length - 1, i));
+  state.step = i;
+  const s = STEPS[i];
+  applyHighlight();
+  tCount.textContent = 'Step ' + (i + 1) + ' of ' + STEPS.length;
+  tBar.style.width = ((i + 1) / STEPS.length * 100) + '%';
+  tTitle.textContent = s.title; tText.textContent = s.text;
+  tPrev.disabled = i === 0;
+  tNext.textContent = i === STEPS.length - 1 ? 'Finish' : 'Next';
+  const ids = new Set([s.focus]);
+  s.edges.forEach(function(k){ ids.add(edgeByKey[k].from); ids.add(edgeByKey[k].to); });
+  flyToIds(Array.from(ids), 24);
+  schedule();
+}
+function schedule(){
+  clearTimeout(tourTimer);
+  tPlay.textContent = state.playing ? 'Pause' : 'Play';
+  if (!state.playing) return;
+  if (state.step < STEPS.length - 1) tourTimer = setTimeout(function(){ goStep(state.step + 1); }, STEP_MS);
+  else { state.playing = false; tPlay.textContent = 'Play'; }
+}
+function setPlaying(p){ state.playing = p; schedule(); }
+tPrev.addEventListener('click', function(){ goStep(state.step - 1); });
+tNext.addEventListener('click', function(){ if (state.step >= STEPS.length - 1) exitTour(); else goStep(state.step + 1); });
+tPlay.addEventListener('click', function(){
+  if (!state.playing && state.step >= STEPS.length - 1){ state.playing = true; goStep(0); return; }
+  setPlaying(!state.playing);
+});
+document.getElementById('tClose').addEventListener('click', exitTour);
+
+/* ------------------------------------------------------------------ */
+/*  Picking: blocks, flow lines, platforms                             */
+/* ------------------------------------------------------------------ */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+const plane = new THREE.Plane(), vTmp = new THREE.Vector3();
+function setRay(ev){
+  const r = canvas.getBoundingClientRect();
+  ndc.x = ((ev.clientX - r.left) / r.width) * 2 - 1;
+  ndc.y = -((ev.clientY - r.top) / r.height) * 2 + 1;
+  camera.updateMatrixWorld();
+  ray.setFromCamera(ndc, camera);
+}
+function firstHit(list, ok){
+  const hits = ray.intersectObjects(list, false);
+  for (let i = 0; i < hits.length; i++) if (ok(hits[i].object)) return hits[i];
+  return null;
+}
+function nodeOk(o){ const n = nodeById[o.userData.nodeId]; return !!n && nodeVisible(n); }
+function surfOk(o){ return !state.hidden.has(o.userData.layerId); }
+function edgeOk(o){ const e = o.userData.edge; return e.visible && e.on; }
+function pick(ev){
+  setRay(ev);
+  const h = firstHit(pickables, nodeOk);
+  return h ? nodeById[h.object.userData.nodeId] : null;
+}
+function pickEdge(){            /* uses the ray from the last setRay() */
+  const h = firstHit(edgePicks, edgeOk);
+  return h ? h.object.userData.edge : null;
+}
+function pointUnder(ev){        /* world point under the pointer, for zoom-to-cursor */
+  setRay(ev);
+  const a = firstHit(pickables, nodeOk), b = firstHit(surfaces, surfOk);
+  const h = a && b ? (a.distance < b.distance ? a : b) : (a || b);
+  if (h) return h.point.clone();
+  camera.getWorldDirection(vTmp);
+  plane.setFromNormalAndCoplanarPoint(vTmp, controls.target);
+  return ray.ray.intersectPlane(plane, new THREE.Vector3()) || controls.target.clone();
+}
+
+const tipEl = document.getElementById('tip');
+function setHoverEdge(e, ev){
+  if (e !== state.hoverEdge){
+    if (state.hoverEdge) state.hoverEdge.mat.opacity = state.hoverEdge.rest;
+    state.hoverEdge = e;
+    if (e){
+      e.mat.opacity = 1;
+      tipEl.style.setProperty('--fc', 'var(' + FLOWS[e.type].css + ')');
+      tipEl.innerHTML = '<i></i><b>' + esc(nodeById[e.from].name) + ' → ' + esc(nodeById[e.to].name) + '</b><small>' + esc(e.label) + '</small>';
+    }
+    tipEl.hidden = !e;
+    if (!state.hovered) canvas.style.cursor = e ? 'pointer' : '';
+    invalidate();
+  }
+  if (e && ev){
+    const r = appEl.getBoundingClientRect();
+    const x = Math.max(8, Math.min(ev.clientX - r.left + 14, r.width - tipEl.offsetWidth - 8));
+    const y = Math.max(8, Math.min(ev.clientY - r.top + 16, r.height - tipEl.offsetHeight - 8));
+    tipEl.style.transform = 'translate(' + x.toFixed(0) + 'px,' + y.toFixed(0) + 'px)';
+  }
+}
+function setHover(id){
+  if (id === state.hovered) return;
+  if (state.hovered) nodeById[state.hovered].labelEl.classList.remove('hov');
+  state.hovered = id;
+  if (id) nodeById[id].labelEl.classList.add('hov');
+  canvas.style.cursor = id ? 'pointer' : '';
+  invalidate();
+}
+
+let down = null, hoverEv = null;
+canvas.addEventListener('pointerdown', function(ev){ down = {x:ev.clientX, y:ev.clientY, t:performance.now()}; poke(); });
+canvas.addEventListener('pointerup', function(ev){
+  if (!down) return;
+  const moved = Math.hypot(ev.clientX - down.x, ev.clientY - down.y);
+  const quick = performance.now() - down.t < 600;
+  down = null;
+  if (moved > 6 || !quick) return;
+  const n = pick(ev);
+  if (n){ select(n.id, false); setPivot(n.center); return; }   /* the clicked block becomes the orbit centre */
+  const e = pickEdge();
+  if (e){ setHoverEdge(e, ev); return; }                       /* tap a flow line to read its label */
+  setHoverEdge(null);
+  if (state.selected && state.step < 0) deselect();
+});
+canvas.addEventListener('dblclick', function(ev){
+  const n = pick(ev);
+  if (n){ select(n.id, true); return; }
+  const e = pickEdge();
+  if (e){ flyToIds([e.from, e.to]); return; }
+  const h = firstHit(surfaces, surfOk);
+  if (h) setPivot(h.point);
+});
+canvas.addEventListener('pointermove', function(ev){
+  lastInput = performance.now();
+  if (ev.pointerType === 'mouse' && !ev.buttons) hoverEv = ev;
+});
+canvas.addEventListener('pointerleave', function(){ hoverEv = null; setHover(null); setHoverEdge(null); });
+controls.addEventListener('start', function(){ tween = null; poke(); if (state.playing) setPlaying(false); });
+controls.addEventListener('end', queueHash);
+
+/* Zoom to cursor: scale the camera and the pivot about the point under the pointer */
+stage.addEventListener('wheel', function(ev){
+  ev.preventDefault(); ev.stopPropagation();
+  let dy = ev.deltaY;
+  if (ev.deltaMode === 1) dy *= 16; else if (ev.deltaMode === 2) dy *= 100;
+  let f = Math.exp(THREE.MathUtils.clamp(dy * (ev.ctrlKey ? 0.01 : 0.0016), -0.6, 0.6));
+  const cur = camera.position.distanceTo(controls.target);
+  if (cur < 1e-6) return;
+  f = THREE.MathUtils.clamp(cur * f, controls.minDistance, controls.maxDistance) / cur;
+  if (Math.abs(f - 1) < 1e-4) return;
+  const P = pointUnder(ev);
+  tween = null; if (state.playing) setPlaying(false);
+  camera.position.sub(P).multiplyScalar(f).add(P);
+  controls.target.sub(P).multiplyScalar(f).add(P);
+  poke(); queueHash();
+}, {capture:true, passive:false});
+
+/* ------------------------------------------------------------------ */
+/*  Keyboard                                                           */
+/* ------------------------------------------------------------------ */
+const MOVE_KEYS = {w:1, a:1, s:1, d:1, q:1, e:1};
+const held = new Set();
+let fast = false;
+window.addEventListener('keydown', function(ev){
+  const t = ev.target, tag = t && t.tagName;
+  if (tag === 'INPUT' && t.type === 'text') return;
+  if (tag === 'INPUT' && t.type === 'range' && ev.key.indexOf('Arrow') === 0) return;
+  if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  fast = ev.shiftKey;
+  const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
+  if (MOVE_KEYS[k]){ held.add(k); poke(); return; }
+  switch (k){
+    case 'Escape': if (state.step >= 0) exitTour(); else if (state.selected) deselect(); break;
+    case 'r': goHome(); break;
+    case 'o': toggleSpin(); break;
+    case 'l': toggleLabels(); break;
+    case 'm': toggleMotion(); break;
+    case 't': if (state.step >= 0) exitTour(); else startTour(); break;
+    case '1': goView('top'); break;
+    case '2': goView('front'); break;
+    case '3': goView('side'); break;
+    case '4': goView('bottom'); break;
+    case '/': ev.preventDefault(); searchEl.focus(); break;
+    case '+': case '=': zoomBy(0.72); break;
+    case '-': case '_': zoomBy(1.38); break;
+    case 'ArrowRight': if (state.step >= 0){ ev.preventDefault(); goStep(state.step + 1); } break;
+    case 'ArrowLeft': if (state.step >= 0){ ev.preventDefault(); goStep(state.step - 1); } break;
+  }
+});
+window.addEventListener('keyup', function(ev){
+  fast = ev.shiftKey;
+  held.delete(ev.key.length === 1 ? ev.key.toLowerCase() : ev.key);
+});
+window.addEventListener('blur', function(){ held.clear(); });
+
+/* ------------------------------------------------------------------ */
+/*  Labels (with overlap removal)                                      */
+/* ------------------------------------------------------------------ */
+const tmpV = new THREE.Vector3();
+let W = 1, H = 1;
+function measureLabels(){
+  NODES.forEach(function(n){
+    const w = n.labelEl.offsetWidth, h = n.labelEl.offsetHeight;
+    if (w && h){ n.lw = w; n.lh = h; }
+  });
+  invalidate();
+}
+function putLabel(el, x, y, op, ax, ay, z){
+  if (op <= 0.02){
+    if (el._v !== 0){ el.style.opacity = '0'; el._v = 0; }
+    return;
+  }
+  if (el._v !== 1){ el.style.visibility = 'visible'; el._v = 1; }
+  el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0) translate(' + ax + ',' + ay + ')';
+  el.style.opacity = op.toFixed(2);
+  el.style.zIndex = z;
+}
+function onScreen(v){ return v.z <= 1 && Math.abs(v.x) <= 1.25 && Math.abs(v.y) <= 1.25; }
+const cand = [], kept = [];
+function updateLabels(){
+  if (!state.labels) return;
+  const fadeStart = 135 * aspectFactor();
+  cand.length = 0; kept.length = 0;
+  for (let i = 0; i < NODES.length; i++){
+    const n = NODES[i];
+    n._op = 0;
+    if (!nodeVisible(n)) continue;
+    const d = camera.position.distanceTo(n.anchor);
+    let op = clamp01(1 - (d - fadeStart) / 90);
+    if (n.dim) op *= 0.25;
+    if (op <= 0.02) continue;
+    tmpV.copy(n.anchor).project(camera);
+    if (!onScreen(tmpV)) continue;
+    n._op = op; n._d = d;
+    n._sx = (tmpV.x * 0.5 + 0.5) * W; n._sy = (-tmpV.y * 0.5 + 0.5) * H;
+    n._must = n.id === state.focus || n.id === state.hovered;
+    n._pri = (n.id === state.focus ? 3e6 : 0) + (n.id === state.hovered ? 2e6 : 0) + (state.focus && !n.dim ? 1e6 : 0) - d;
+    cand.push(n);
+  }
+  /* Most important first; a label is dropped if it would cover one already placed */
+  cand.sort(function(a, b){ return b._pri - a._pri; });
+  for (let i = 0; i < cand.length; i++){
+    const n = cand[i], hw = n.lw / 2 + 3;
+    const l = n._sx - hw, r = n._sx + hw, t = n._sy - n.lh - 3, b = n._sy + 3;
+    let hit = false;
+    if (!n._must){
+      for (let j = 0; j < kept.length; j++){
+        const m = kept[j];
+        if (l < m._r && r > m._l && t < m._b && b > m._t){ hit = true; break; }
+      }
+    }
+    if (hit) n._op = 0;
+    else { n._l = l; n._r = r; n._t = t; n._b = b; kept.push(n); }
+  }
+  for (let i = 0; i < NODES.length; i++){
+    const n = NODES[i];
+    const z = n._op > 0 ? 100000 - Math.round(n._d * 100) + (n.id === state.focus ? 50000 : 0) : 0;
+    putLabel(n.labelEl, n._sx || 0, n._sy || 0, n._op, '-50%', '-100%', z);
+  }
+  for (let i = 0; i < LAYERS.length; i++){
+    const L = LAYERS[i];
+    let op = state.hidden.has(L.id) ? 0 : clamp01(1 - (camera.position.distanceTo(L.anchor) - fadeStart * 1.25) / 120);
+    tmpV.copy(L.anchor).project(camera);
+    if (!onScreen(tmpV)) op = 0;
+    putLabel(L.labelEl, (tmpV.x * 0.5 + 0.5) * W, (-tmpV.y * 0.5 + 0.5) * H, op, L.spine ? '-50%' : '0', '-50%', 1);
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Resize, theme, loop                                                */
+/* ------------------------------------------------------------------ */
+function resize(){
+  W = stage.clientWidth || 1; H = stage.clientHeight || 1;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H; camera.updateProjectionMatrix();
+  measureLabels();
+}
+if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
+else window.addEventListener('resize', resize);
+resize();
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(measureLabels);
+
+/* Marker for the current orbit pivot */
+const pivotDot = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12),
+  new THREE.MeshBasicMaterial({color:new THREE.Color(cssVar('--accent') || '#2d5bff'), transparent:true, opacity:0.9, depthTest:false, depthWrite:false}));
+pivotDot.renderOrder = 999; scene.add(pivotDot);
+
+function applyTheme(){
+  buildGrid();
+  EDGES.forEach(function(e){ e.mat.color.copy(flowColor(e.type)); });
+  Object.keys(partMats).forEach(function(k){ partMats[k].color.copy(flowColor(k)); });
+  pivotDot.material.color.set(cssVar('--accent') || '#2d5bff');
+  invalidate();
+}
+if (window.matchMedia){
+  const mq = matchMedia('(prefers-color-scheme: dark)');
+  if (mq.addEventListener) mq.addEventListener('change', applyTheme); else if (mq.addListener) mq.addListener(applyTheme);
+}
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+
+const vF = new THREE.Vector3(), vR = new THREE.Vector3(), vM = new THREE.Vector3(), vArc = new THREE.Vector3();
+const qArc = new THREE.Quaternion();
+let lastTick = performance.now(), lastDraw = 0, time = 0;
+function animate(){
+  requestAnimationFrame(animate);
+  const now = performance.now();
+  const dt = Math.min((now - lastTick) / 1000, 0.05); lastTick = now;
+
+  /* --- camera: runs every tick, cheap --- */
+  if (tween){
+    const k = Math.min(1, (now - tween.start) / tween.dur);
+    const e = k < 0.5 ? 4*k*k*k : 1 - Math.pow(-2*k + 2, 3) / 2;
+    controls.target.lerpVectors(tween.t0, tween.t1, e);
+    if (tween.arc){
+      qArc.identity().slerp(tween.q, e);
+      vArc.copy(tween.d0).applyQuaternion(qArc).multiplyScalar(tween.r0 + (tween.r1 - tween.r0) * e);
+      camera.position.copy(controls.target).add(vArc);
+    } else {
+      camera.position.lerpVectors(tween.p0, tween.p1, e);
+    }
+    dirty = true;
+    if (k >= 1){ tween = null; queueHash(); }
+  }
+  if (held.size){
+    camera.getWorldDirection(vF);
+    vR.crossVectors(vF, camera.up).normalize();
+    vM.set(0, 0, 0);
+    if (held.has('w')) vM.add(vF);
+    if (held.has('s')) vM.sub(vF);
+    if (held.has('d')) vM.add(vR);
+    if (held.has('a')) vM.sub(vR);
+    if (held.has('e')) vM.y += 1;
+    if (held.has('q')) vM.y -= 1;
+    if (vM.lengthSq() > 0){
+      const sp = Math.max(8, camera.position.distanceTo(controls.target)) * 0.9 * dt * (fast ? 2.5 : 1);
+      vM.normalize().multiplyScalar(sp);
+      camera.position.add(vM); controls.target.add(vM);
+      tween = null; if (state.playing) setPlaying(false);
+      poke(); queueHash();
+    }
+  }
+  controls.update();
+  if (hoverEv){
+    const n = pick(hoverEv);
+    const e = n ? null : pickEdge();
+    setHover(n ? n.id : null);
+    setHoverEdge(e, hoverEv);
+    hoverEv = null;
+  }
+
+  /* --- draw only when needed: full rate while you interact, ~30 fps when idle, nothing at all with animations off and a still camera --- */
+  const idle = now - lastInput > 3000 && !tween && !held.size && !controls.autoRotate;
+  if (state.motion ? (!dirty && idle && now - lastDraw < 32) : !dirty) return;
+  const ddt = Math.min((now - lastDraw) / 1000, 0.1); lastDraw = now; time += ddt;
+  let settling = false;
+
+  for (let i = 0; i < NODES.length; i++){
+    const n = NODES[i];
+    const active = n.id === state.focus, hov = n.id === state.hovered;
+    const ts = active ? 1.12 : hov ? 1.07 : 1;
+    const cur = n.group.scale.x;
+    if (Math.abs(ts - cur) > 0.002){ n.group.scale.setScalar(cur + (ts - cur) * Math.min(1, ddt * 10)); settling = true; }
+    else if (cur !== ts) n.group.scale.setScalar(ts);
+    const ei = active ? (state.motion ? 0.34 + 0.14 * Math.sin(time * 4) : 0.4) : hov ? 0.3 : 0.12;
+    for (let j = 0; j < n.mats.length; j++){ const m = n.mats[j]; if (m.isMeshStandardMaterial) m.emissiveIntensity = ei; }
+    if (n.spin && state.motion) n.spin.rotation.y += ddt * 0.5;
+  }
+
+  for (let i = 0; i < EDGES.length; i++){
+    const e = EDGES[i];
+    const show = e.visible && e.on;
+    if (state.motion) e.phase = (e.phase + ddt * SPEED[e.type] / e.length) % 1;
+    const c = e.parts.length, big = e.hot || e === state.hoverEdge;
+    for (let j = 0; j < c; j++){
+      const p = e.parts[j];
+      p.visible = show;
+      if (!show) continue;
+      e.curve.getPointAt((e.phase + j / c) % 1, p.position);
+      p.scale.setScalar(big ? 1.35 : 1);
+    }
+  }
+
+  pivotDot.position.copy(controls.target);
+  pivotDot.scale.setScalar(Math.max(0.02, camera.position.distanceTo(controls.target) * 0.005));
+
+  renderer.render(scene, camera);
+  updateLabels();
+  dirty = settling;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Start                                                              */
+/* ------------------------------------------------------------------ */
+const saved = readHash();
+if (saved){
+  const s = parseFloat(saved.s);
+  if (s >= 6 && s <= 22){ state.spacing = s; spacingInput.value = String(s); showSpacing(); }
+  if (saved.h) saved.h.split('.').forEach(function(id){ if (layerById[id]) state.hidden.add(id); });
+  if (saved.f) saved.f.split('.').forEach(function(k){ if (k in state.flows) state.flows[k] = false; });
+  syncControls();
+}
+layout();
+updateVisibility();
+applyHighlight();
+syncTree(false);
+if (saved && saved.n && nodeById[saved.n] && nodeVisible(nodeById[saved.n])) select(saved.n, false);
+
+let restored = false;
+if (saved && saved.c){
+  const v = saved.c.split(',').map(Number);
+  if (v.length === 6 && v.every(isFinite)){
+    camera.position.set(v[0], v[1], v[2]); controls.target.set(v[3], v[4], v[5]);
+    restored = true;
+  }
+}
+if (!restored){
+  const h0 = homeView();
+  if (reduceMotion){ camera.position.copy(h0.pos); controls.target.copy(h0.target); }
+  else {
+    const startDir = new THREE.Vector3(-0.35, 0.75, 0.6).normalize();
+    camera.position.copy(h0.target.clone().addScaledVector(startDir, h0.pos.distanceTo(h0.target) * 1.9));
+    controls.target.copy(h0.target);
+    flyTo(h0.pos, h0.target, 2400);
+  }
+}
+controls.update();
+animate();
+}
+})();
+</script>
+</body>
+</html>
