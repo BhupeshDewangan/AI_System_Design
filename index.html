@@ -235,6 +235,139 @@ button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outli
   .layer-label{font-size:13px}
 }
 @media (prefers-reduced-motion: reduce){ *{transition:none !important} }
+/* ===== Step-by-step learning, layering fix, reading layout ===== */
+#labels{z-index:1}                 /* keep 3D labels under every panel */
+:root{--panel-solid:#f7f9fc}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){--panel-solid:#151d2e} }
+:root[data-theme="dark"]{--panel-solid:#151d2e}
+.tb-s{display:none}
+.tb.learn{background:var(--accent); color:var(--accent-ink)}
+.tb.learn:hover{background:var(--accent); filter:brightness(1.07)}
+.learn-cta{width:100%; margin-top:13px; display:flex; align-items:center; justify-content:center; gap:8px}
+.learn-meta{margin-top:7px; font-size:12px; color:var(--muted); text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.read-bar{margin:2px 10px 8px; height:5px; border-radius:3px; background:var(--line); overflow:hidden}
+.read-bar i{display:block; height:100%; width:0; background:var(--accent); transition:width .3s}
+.layer.reading-now > .layer-row{background:var(--hover)}
+#detail{width:384px; scrollbar-width:thin}
+.d-desc{font-size:15px; line-height:1.55}
+#detail ul{font-size:14px; line-height:1.55}
+.lt-kicker{font-size:12px; font-weight:700; color:var(--muted); letter-spacing:.04em; text-transform:uppercase; margin:0 0 4px}
+.lt-list .conn small{color:var(--muted)}
+.lt-list .conn.read small{color:var(--accent); font-weight:700}
+.learn-nav{position:sticky; bottom:-18px; z-index:2; margin:20px -18px -18px; padding:12px 18px 16px; background:var(--panel-solid);
+  border-top:1px solid var(--line); border-radius:0 0 16px 16px}
+.ln-top{display:flex; align-items:center; gap:10px; margin-bottom:10px}
+.ln-count{font-size:12px; font-weight:700; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+.ln-bar{flex:1; height:4px; border-radius:2px; background:var(--line); overflow:hidden}
+.ln-bar i{display:block; height:100%; background:var(--accent); transition:width .3s}
+.ln-btns{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.ln-btns .btn{display:flex; flex-direction:column; align-items:flex-start; gap:2px; min-width:0; min-height:48px; padding:7px 12px; text-align:left}
+.ln-btns .ln-next{align-items:flex-end; text-align:right}
+.ln-dir{font-size:13.5px}
+.ln-name{max-width:100%; font-size:11.5px; font-weight:400; opacity:.85; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+.ln-keys{margin-top:8px; text-align:center; font-size:11.5px; color:var(--muted)}
+.ln-keys kbd{font:inherit; font-weight:700; border:1px solid var(--line-strong); border-radius:4px; padding:0 5px}
+.d-grip{display:none}
+.reading #hint{display:none}
+@media (max-width:760px){
+  .tb-l{display:none}
+  .tb-s{display:inline}
+  .learn-cta, .learn-meta{display:none}   /* phones use the Learn button in the bottom toolbar */
+  #toolbar{max-width:calc(100% - 16px)}
+  .tb.text{padding:0 11px 0 9px}
+  .reading #toolbar{display:none}
+  #detail{left:0; right:0; bottom:0; top:auto; width:auto; max-height:66%; border-radius:18px 18px 0 0;
+    padding:4px 16px 16px; padding-bottom:calc(16px + env(safe-area-inset-bottom, 0px))}
+  #detail h2{font-size:22px}
+  #detail{touch-action:pan-y}    /* vertical scroll stays native, sideways swipe changes topic */
+  .d-desc{font-size:14.5px}
+  .learn-nav{bottom:calc(-16px - env(safe-area-inset-bottom, 0px)); margin:16px -16px calc(-16px - env(safe-area-inset-bottom, 0px));
+    padding:10px 16px calc(12px + env(safe-area-inset-bottom, 0px)); border-radius:0}
+  .ln-keys{display:none}
+  .d-grip{display:block; position:relative; width:calc(100% + 32px); height:24px; margin:0 -16px; border:0; background:none; cursor:pointer}
+  .d-grip::before{content:""; position:absolute; left:50%; top:9px; width:42px; height:5px; margin-left:-21px; border-radius:3px; background:var(--line-strong)}
+  #detail.mini > :not(.d-grip):not(.d-top):not(h2):not(.learn-nav){display:none}
+  #detail.mini h2{margin-bottom:0}
+  #toast{bottom:auto; top:120px}
+}
+/* view settings (collapsed by default) */
+.vset{margin-top:4px; border-top:1px solid var(--line)}
+.vset > summary{list-style:none; display:flex; align-items:center; gap:8px; padding:11px 10px; cursor:pointer; border-radius:10px;
+  font-family:var(--font-display); font-size:15px; font-weight:700}
+.vset > summary::-webkit-details-marker{display:none}
+.vset > summary:hover{background:var(--hover)}
+.vset > summary:focus-visible{outline:2px solid var(--accent); outline-offset:-2px}
+.vset > summary small{margin-left:auto; font-family:var(--font-ui); font-size:12px; font-weight:400; color:var(--muted)}
+.vset[open] > summary .chev{transform:rotate(90deg)}
+/* got it + flow */
+.btn.got[aria-pressed="true"]{background:color-mix(in srgb, var(--c) 22%, transparent); border-color:var(--c)}
+.d-actions{flex-wrap:wrap}
+.flow-cap{margin:12px 0 0; padding:9px 12px; border-radius:10px; background:var(--hover); border-left:3px solid var(--accent); font-size:13.5px; line-height:1.45}
+.flow-cap[hidden]{display:none}
+.conn.playing{background:var(--hover); box-shadow:inset 3px 0 0 var(--fc)}
+/* quiz */
+.qz{margin-top:16px; padding:12px; border-radius:12px; border:1px solid var(--line); background:var(--hover)}
+.qz-q{margin:0 0 9px; font-size:14px; font-weight:700; line-height:1.45}
+.qz-opts{display:grid; gap:6px}
+.qz-opts button{text-align:left; font:inherit; font-size:13.5px; padding:9px 12px; min-height:40px; border-radius:9px; border:1px solid var(--line-strong);
+  background:var(--panel-solid); color:var(--ink); cursor:pointer}
+.qz-opts button:hover:not(:disabled){border-color:var(--accent)}
+.qz-opts button:disabled{cursor:default}
+.qz-opts button.ok{border-color:#16a34a; background:color-mix(in srgb, #16a34a 16%, var(--panel-solid)); font-weight:700; animation:qzPop .3s ease}
+.qz-opts button.bad{border-color:#dc2626; background:color-mix(in srgb, #dc2626 14%, var(--panel-solid)); animation:qzShake .35s ease}
+.qz-why{margin:9px 0 0; font-size:13px; line-height:1.45; color:var(--muted)}
+.qz-why[hidden]{display:none}
+.qz-score{margin:16px 0 0; font-weight:700; font-size:14px}
+@keyframes qzPop{0%{transform:scale(.97)}60%{transform:scale(1.02)}100%{transform:none}}
+@keyframes qzShake{0%,100%{transform:none}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+/* read mode */
+.read-btn{width:100%; margin-top:8px; white-space:nowrap}
+#reader{position:absolute; inset:0; z-index:15; overflow-y:auto; background:var(--bg); color:var(--ink); -webkit-overflow-scrolling:touch}
+#reader[hidden]{display:none}
+.rd-head{position:sticky; top:0; z-index:2; background:var(--panel-solid); border-bottom:1px solid var(--line); box-shadow:var(--shadow)}
+.rd-bar{max-width:820px; margin:0 auto; display:flex; align-items:center; gap:12px; padding:12px 20px}
+.rd-bar h1{flex:1; min-width:0; margin:0; font-family:var(--font-display); font-size:19px; font-weight:800; letter-spacing:-0.02em; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; outline:none}
+.rd-prog{font-size:12.5px; color:var(--muted); white-space:nowrap; font-variant-numeric:tabular-nums}
+.rd-chips{max-width:820px; margin:0 auto; display:flex; gap:6px; overflow-x:auto; padding:0 20px 10px; scrollbar-width:none}
+.rd-chips::-webkit-scrollbar{display:none}
+.rd-chips a{flex:none; display:inline-flex; align-items:center; gap:6px; padding:5px 10px; border-radius:99px; border:1px solid var(--line-strong);
+  font-size:12.5px; font-weight:700; color:var(--ink); text-decoration:none}
+.rd-chips a i{width:8px; height:8px; border-radius:2px; background:var(--c)}
+.rd-body{max-width:820px; margin:0 auto; padding:8px 20px 60px}
+.rd-layer{scroll-margin-top:110px; padding-top:22px}
+.rd-layer > h2{display:flex; align-items:center; gap:10px; margin:0 0 6px; font-family:var(--font-display); font-size:24px; font-weight:800; letter-spacing:-0.02em}
+.rd-layer > h2 i{width:12px; height:12px; border-radius:3px; background:var(--c)}
+.rd-blurb{margin:0 0 6px; color:var(--muted); font-size:15px; line-height:1.5}
+.rd-card{scroll-margin-top:110px; margin-top:12px; padding:16px 18px; border-radius:14px; background:var(--panel-solid); border:1px solid var(--line); border-left:4px solid var(--c)}
+.rd-card h3{margin:0 0 6px; font-family:var(--font-display); font-size:19px; font-weight:800; letter-spacing:-0.015em}
+.rd-card p{margin:0; font-size:15px; line-height:1.55}
+.rd-card h4{margin:14px 0 5px; font-size:12.5px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted)}
+.rd-card ul{margin:0; padding-left:18px; font-size:14.5px; line-height:1.55}
+.rd-card li::marker{color:var(--c)}
+.rd-links{margin:0; padding:0 !important; list-style:none; font-size:14px; line-height:1.7}
+.rd-acts{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+.rd-acts .btn{min-height:40px}
+.rd-quiz{margin-top:12px}
+@media (max-width:760px){
+  .read-btn{width:auto; margin:0; padding:8px 11px}
+  .brand > div{min-width:0}
+  .brand h1{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  #layersBtn{padding:8px 11px}
+  .rd-bar{padding:10px 14px; gap:8px}
+  .rd-bar h1{font-size:17px}
+  .rd-chips{padding:0 14px 10px}
+  .rd-body{padding:4px 14px 48px}
+  .rd-layer > h2{font-size:21px}
+  .rd-card{padding:14px}
+}
+@media (max-width:400px){
+  .brand h1{font-size:16px}
+  .rd-prog{display:none}
+}
+@media (max-width:380px){
+  .ln-name{display:none}
+  .ln-btns .btn{min-height:44px; justify-content:center}
+}
 </style>
 </head>
 <body>
@@ -247,8 +380,11 @@ button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outli
       <div>
         <h1>AI system architecture</h1>
         <p>A production AI product, layer by layer, from raw data to a streamed answer. Select any block to see what it does, or follow one request with the tour.</p>
+        <button id="learnCta" class="btn primary learn-cta" type="button">📖 <span id="learnCtaText">Start learning step by step</span></button>
+        <div id="learnMeta" class="learn-meta"></div>
       </div>
       <button id="layersBtn" class="btn" aria-expanded="false" aria-controls="sidebar">Layers</button>
+      <button id="readBtn" class="btn read-btn" type="button" title="Read everything as a scrolling article, without the 3D view">📄 <span class="tb-l">Read mode</span><span class="tb-s">Read</span></button>
     </header>
     <div id="searchBox" class="panel" role="search">
       <input id="search" type="text" placeholder="Search components" aria-label="Search components" autocomplete="off" spellcheck="false">
@@ -257,13 +393,17 @@ button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outli
     </div>
     <nav id="sidebar" class="panel" aria-label="Architecture, flows and views">
       <div class="sec"><h2>Architecture</h2><span class="sec-r"><button class="link" id="resetSeen" hidden>Reset</button><output id="blockCount"></output></span></div>
+      <div class="read-bar" aria-hidden="true"><i id="readBar"></i></div>
       <div id="layerList"></div>
-      <div class="sec"><h2>Flows</h2><button class="link" id="showAll">Show all</button></div>
-      <div id="flowList"></div>
-      <div class="sec"><h2>Views</h2><button class="link" id="copyLink">Copy link</button></div>
-      <div class="views" id="viewList"></div>
-      <div class="sec"><h2>Layer spacing</h2><output id="spacingOut"></output></div>
-      <div class="slider"><input id="spacing" type="range" min="6" max="22" step="0.5" value="11" aria-label="Layer spacing"></div>
+      <details class="vset" id="viewSet">
+        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>View settings<small>flows · views · spacing</small></summary>
+        <div class="sec"><h2>Flows</h2><button class="link" id="showAll">Show all</button></div>
+        <div id="flowList"></div>
+        <div class="sec"><h2>Views</h2><button class="link" id="copyLink">Copy link</button></div>
+        <div class="views" id="viewList"></div>
+        <div class="sec"><h2>Layer spacing</h2><output id="spacingOut"></output></div>
+        <div class="slider"><input id="spacing" type="range" min="6" max="22" step="0.5" value="11" aria-label="Layer spacing"></div>
+      </details>
     </nav>
   </div>
 
@@ -275,7 +415,8 @@ button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outli
     <button class="tb" id="labelsBtn" title="Show labels (L)" aria-label="Show labels" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 7V5h16v2M9 19h6M12 5v14"/></svg></button>
     <button class="tb" id="motionBtn" title="Animations (M)" aria-label="Animations" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg></button>
     <span class="tb-sep"></span>
-    <button class="tb text" id="tourBtn" title="Follow one request through the system (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg>Request tour</button>
+    <button class="tb text learn" id="learnBtn" title="Read every topic one by one (N)"><svg viewBox="0 0 24 24"><path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2z"/><path d="M20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/></svg><span class="tb-l">Learn step by step</span><span class="tb-s">Learn</span></button>
+    <button class="tb text" id="tourBtn" title="Follow one request through the system (T)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 5v14l12-7z" fill="currentColor"/></svg><span class="tb-l">Request tour</span><span class="tb-s">Tour</span></button>
   </div>
 
   <aside id="detail" class="panel" hidden aria-live="polite"></aside>
@@ -298,6 +439,8 @@ button:focus-visible, input:focus-visible{outline:2px solid var(--accent); outli
   <div id="hint" class="panel">
     <span><b>Click</b> a block to orbit it</span><span><b>Double-click</b> a platform to set the pivot</span><span><b>Scroll</b> zooms to the cursor</span><span><b>W A S D Q E</b> to fly</span>
   </div>
+
+  <div id="reader" hidden aria-label="Read mode"></div>
 
   <div id="tip" class="panel" hidden></div>
   <div id="toast" class="panel" hidden role="status"></div>
@@ -855,6 +998,14 @@ function applyHighlight(){
     actE = new Set(s.edges); actN = new Set([s.focus]);
     s.edges.forEach(function(k){ const e = edgeByKey[k]; actN.add(e.from); actN.add(e.to); });
     focus = s.focus;
+  } else if (state.flowEdge && edgeByKey[state.flowEdge]){
+    const fe = edgeByKey[state.flowEdge];
+    actE = new Set([fe.key]); actN = new Set([fe.from, fe.to]);
+    focus = state.selected || fe.to;
+  } else if (!state.selected && (state.layerTopic || state.quizTopic)){
+    const lid = state.layerTopic || state.quizTopic, inL = new Set(nodesIn[lid].map(function(n){ return n.id; }));
+    actN = inL; actE = new Set();
+    EDGES.forEach(function(e){ if (inL.has(e.from) && inL.has(e.to)) actE.add(e.key); });
   } else if (state.selected){
     const id = state.selected;
     actN = new Set([id]); actE = new Set();
@@ -1077,6 +1228,7 @@ function syncTree(reveal){
     progEls[id].textContent = ns.filter(function(n){ return seen.has(n.id); }).length + '/' + ns.length;
   });
   resetSeen.hidden = seen.size === 0;
+  if (typeof syncLearn === 'function') syncLearn();
   if (reveal && state.selected){
     const lid = nodeById[state.selected].layer;
     layerWraps[lid].classList.add('open');
@@ -1198,25 +1350,39 @@ function renderDetail(n){
   const outs = EDGES.filter(function(e){ return e.from === n.id; });
   const ins = EDGES.filter(function(e){ return e.to === n.id; });
   function row(e, other){
-    return '<button class="conn" data-id="' + other.id + '" style="--fc:var(' + FLOWS[e.type].css + ')"><i></i><b>' + esc(other.name) + '</b><small>' + esc(e.label) + '</small></button>';
+    return '<button class="conn" data-id="' + other.id + '" data-edge="' + e.key + '" style="--fc:var(' + FLOWS[e.type].css + ')"><i></i><b>' + esc(other.name) + '</b><small>' + esc(e.label) + '</small></button>';
   }
   detailEl.style.setProperty('--c', L.color);
-  detailEl.innerHTML =
+  detailEl.innerHTML = GRIP +
     '<div class="d-top"><span class="badge"><i></i>' + esc(L.name) + '</span><button class="x" data-act="close" aria-label="Close details">' + X_SVG + '</button></div>' +
     '<h2>' + esc(n.name) + '</h2>' +
     '<p class="d-desc">' + esc(n.desc) + '</p>' +
+    '<p class="flow-cap" id="flowCap" hidden></p>' +
     '<h3>What it handles</h3><ul>' + n.resp.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
     '<h3>Common tools</h3><div class="tech">' + n.tech.map(function(t){ return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' +
     (ins.length ? '<h3>Receives from</h3><div class="conns">' + ins.map(function(e){ return row(e, nodeById[e.from]); }).join('') + '</div>' : '') +
     (outs.length ? '<h3>Sends to</h3><div class="conns">' + outs.map(function(e){ return row(e, nodeById[e.to]); }).join('') + '</div>' : '') +
-    '<div class="d-actions"><button class="btn primary" data-act="fly">Zoom to component</button></div>';
+    '<div class="d-actions">' +
+      '<button class="btn got" data-act="got" aria-pressed="' + seen.has(n.id) + '">' + (seen.has(n.id) ? '✓ Understood' : '✓ Got it') + '</button>' +
+      ((ins.length + outs.length) ? '<button class="btn" data-act="flow" id="flowBtn">▶ Play flow</button>' : '') +
+      '<button class="btn" data-act="fly">Zoom</button></div>' +
+    learnNav(topicIndexOf('node', n.id));
   detailEl.hidden = false; detailEl.scrollTop = 0;
 }
 detailEl.addEventListener('click', function(ev){
   const t = ev.target.closest('[data-act],[data-id]');
   if (!t) return;
   if (t.dataset.act === 'close') deselect();
+  else if (t.dataset.act === 'prev') learnStep(-1);
+  else if (t.dataset.act === 'next') learnStep(1);
+  else if (t.dataset.act === 'finish') finishLearning();
+  else if (t.dataset.act === 'grip') toggleMini();
+  else if (t.dataset.act === 'got') toggleGot(state.selected);
+  else if (t.dataset.act === 'flow') playFlow();
+  else if (t.dataset.act === 'ans') answerQuiz(Number(t.dataset.q), Number(t.dataset.o), t);
+  else if (t.dataset.act === 'requiz' && state.quizTopic) renderQuizTopic(state.quizTopic);
   else if (t.dataset.act === 'fly' && state.selected) flyToIds([state.selected]);
+  else if (t.dataset.act === 'flylayer' && state.layerTopic) flyToIds(nodesIn[state.layerTopic].map(function(x){ return x.id; }), 30);
   else if (t.dataset.id){
     const n = nodeById[t.dataset.id];
     if (!nodeVisible(n)){ state.hidden.delete(n.layer); syncControls(); updateVisibility(); }
@@ -1226,17 +1392,411 @@ detailEl.addEventListener('click', function(ev){
 
 function select(id, fly){
   if (state.step >= 0) exitTour();
+  state.layerTopic = null; state.quizTopic = null; stopFlow(true);
   state.selected = id;
-  seen.add(id); saveSeen();
   applyHighlight(); renderDetail(nodeById[id]); syncTree(true);
   if (fly) flyToIds([id]);
   queueHash();
 }
 function deselect(){
-  state.selected = null;
+  stopFlow(true);
+  state.selected = null; state.layerTopic = null; state.quizTopic = null;
   applyHighlight(); detailEl.hidden = true; syncTree(false);
   queueHash();
 }
+
+/* ------------------------------------------------------------------ */
+/*  Learn step by step: every layer, then each of its blocks           */
+/* ------------------------------------------------------------------ */
+const LEARN_KEY = 'ai-arch-3d.learn';
+const TOPICS = [];
+TREE_ORDER.forEach(function(lid){
+  TOPICS.push({kind:'layer', id:lid});
+  nodesIn[lid].forEach(function(n){ TOPICS.push({kind:'node', id:n.id}); });
+  TOPICS.push({kind:'quiz', id:lid});
+});
+function layerNum(lid){ const i = TREE_ORDER.indexOf(lid) + 1; return (i < 10 ? '0' : '') + i; }
+function topicIndexOf(kind, id){ return TOPICS.findIndex(function(t){ return t.kind === kind && t.id === id; }); }
+function topicName(t){
+  if (t.kind === 'layer') return layerNum(t.id) + '. ' + layerById[t.id].name;
+  if (t.kind === 'quiz') return '✎ Quiz · ' + layerById[t.id].name;
+  return nodeById[t.id].name;
+}
+function currentTopic(){
+  if (state.layerTopic) return topicIndexOf('layer', state.layerTopic);
+  if (state.quizTopic) return topicIndexOf('quiz', state.quizTopic);
+  if (state.selected) return topicIndexOf('node', state.selected);
+  return -1;
+}
+function learnNav(i){
+  if (i < 0) return '';
+  const prev = TOPICS[i - 1], next = TOPICS[i + 1], pct = ((i + 1) / TOPICS.length * 100).toFixed(1);
+  return '<nav class="learn-nav" aria-label="Topic navigation">' +
+    '<div class="ln-top"><span class="ln-count">Topic ' + (i + 1) + ' of ' + TOPICS.length + '</span><div class="ln-bar"><i style="width:' + pct + '%"></i></div></div>' +
+    '<div class="ln-btns">' +
+      '<button class="btn ln-prev" data-act="prev"' + (prev ? ' aria-label="Back: ' + esc(topicName(prev)) + '"' : ' disabled') + '>' +
+        '<span class="ln-dir">← Back</span><span class="ln-name">' + (prev ? esc(topicName(prev)) : 'Start') + '</span></button>' +
+      (next
+        ? '<button class="btn primary ln-next" data-act="next" aria-label="Next: ' + esc(topicName(next)) + '"><span class="ln-dir">Next →</span><span class="ln-name">' + esc(topicName(next)) + '</span></button>'
+        : '<button class="btn primary ln-next" data-act="finish"><span class="ln-dir">Finish ✓</span><span class="ln-name">All topics read</span></button>') +
+    '</div><div class="ln-keys"><kbd>←</kbd> <kbd>→</kbd> to move · <kbd>Esc</kbd> to close</div></nav>';
+}
+function renderLayerTopic(lid){
+  const L = layerById[lid], ns = nodesIn[lid], i = topicIndexOf('layer', lid);
+  const read = ns.filter(function(n){ return seen.has(n.id); }).length;
+  detailEl.style.setProperty('--c', L.color);
+  detailEl.innerHTML = GRIP +
+    '<div class="d-top"><span class="badge"><i></i>Layer ' + layerNum(lid) + ' of ' + layerNum(TREE_ORDER[TREE_ORDER.length - 1]) + '</span><button class="x" data-act="close" aria-label="Close details">' + X_SVG + '</button></div>' +
+    '<h2>' + esc(L.name) + '</h2>' +
+    '<p class="d-desc">' + esc(L.blurb) + '</p>' +
+    '<h3>In this layer · ' + read + '/' + ns.length + ' understood</h3><div class="conns lt-list">' +
+      ns.map(function(n){
+        return '<button class="conn' + (seen.has(n.id) ? ' read' : '') + '" data-id="' + n.id + '" style="--fc:' + L.color + '"><i></i><b>' + esc(n.name) + '</b><small>' + (seen.has(n.id) ? '✓ understood' : '—') + '</small></button>';
+      }).join('') + '</div>' +
+    (quizBest[lid] != null ? '<p class="qz-score">✎ Quiz best: ' + quizBest[lid] + '/3</p>' : '') +
+    '<div class="d-actions"><button class="btn" data-act="flylayer">Zoom to layer</button></div>' +
+    learnNav(i);
+  detailEl.hidden = false; detailEl.scrollTop = 0;
+}
+function showLayerTopic(lid){
+  if (state.step >= 0) exitTour();
+  if (state.hidden.has(lid)){ state.hidden.delete(lid); syncControls(); updateVisibility(); }
+  stopFlow(true);
+  state.selected = null; state.layerTopic = lid; state.quizTopic = null;
+  applyHighlight(); renderLayerTopic(lid); syncTree(false);
+  layerWraps[lid].classList.add('open'); layerBtns[lid].setAttribute('aria-expanded', 'true');
+  flyToIds(nodesIn[lid].map(function(n){ return n.id; }), 30);
+  queueHash();
+}
+function goTopic(i){
+  i = Math.max(0, Math.min(TOPICS.length - 1, i));
+  const t = TOPICS[i];
+  try { localStorage.setItem(LEARN_KEY, String(i)); } catch (e) {}
+  if (leftEl.classList.contains('open')){ leftEl.classList.remove('open'); layersBtn.setAttribute('aria-expanded', 'false'); }
+  if (t.kind === 'layer') showLayerTopic(t.id);
+  else if (t.kind === 'quiz') showQuizTopic(t.id);
+  else {
+    const n = nodeById[t.id];
+    if (!nodeVisible(n)){ state.hidden.delete(n.layer); syncControls(); updateVisibility(); }
+    select(t.id, true);
+  }
+  syncLearn();
+}
+function learnStep(d){
+  const cur = currentTopic();
+  if (cur < 0){ startLearning(); return; }
+  if (cur + d < 0 || cur + d >= TOPICS.length) return;
+  goTopic(cur + d);
+}
+function savedTopic(){
+  let i = -1;
+  try { i = parseInt(localStorage.getItem(LEARN_KEY), 10); } catch (e) {}
+  return isFinite(i) && i >= 0 && i < TOPICS.length ? i : -1;
+}
+function startLearning(){ const i = savedTopic(); goTopic(i < 0 ? 0 : i); }
+function finishLearning(){
+  try { localStorage.removeItem(LEARN_KEY); } catch (e) {}
+  deselect(); syncLearn();
+  toast('🎉 All ' + TOPICS.length + ' topics done');
+}
+function toggleMini(){ detailEl.classList.toggle('mini'); }
+const GRIP = '<button class="d-grip" data-act="grip" aria-label="Collapse or expand details"></button>';
+const learnCta = document.getElementById('learnCta'), learnCtaText = document.getElementById('learnCtaText');
+const learnMeta = document.getElementById('learnMeta'), readBar = document.getElementById('readBar');
+function syncLearn(){
+  const i = savedTopic();
+  learnCtaText.textContent = i > 0 ? 'Continue learning' : 'Start learning step by step';
+  learnMeta.textContent = i > 0 ? 'Next up: ' + topicName(TOPICS[i]) + ' · ' + (i + 1) + '/' + TOPICS.length : TOPICS.length + ' topics · use ← → to move';
+  readBar.style.width = (seen.size / NODES.length * 100).toFixed(1) + '%';
+  blockCount.textContent = seen.size + '/' + NODES.length + ' understood';
+  TREE_ORDER.forEach(function(lid){ layerWraps[lid].classList.toggle('reading-now', (state.layerTopic || state.quizTopic) === lid); });
+  document.getElementById('learnBtn').setAttribute('aria-pressed', String(currentTopic() >= 0));
+}
+learnCta.addEventListener('click', startLearning);
+document.getElementById('learnBtn').addEventListener('click', function(){ if (currentTopic() >= 0) deselect(); else startLearning(); });
+
+/* reading layout flag (phones hide the toolbar while the sheet is open) */
+new MutationObserver(function(){ appEl.classList.toggle('reading', !detailEl.hidden); if (detailEl.hidden) detailEl.classList.remove('mini'); })
+  .observe(detailEl, {attributes:true, attributeFilter:['hidden']});
+
+/* swipe the details sheet left / right to change topic */
+let sw = null;
+detailEl.addEventListener('touchstart', function(ev){ if (ev.touches.length === 1) sw = {x:ev.touches[0].clientX, y:ev.touches[0].clientY, t:Date.now()}; }, {passive:true});
+detailEl.addEventListener('touchend', function(ev){
+  if (!sw) return;
+  const t = ev.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, quick = Date.now() - sw.t < 700;
+  sw = null;
+  if (quick && Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.6) learnStep(dx < 0 ? 1 : -1);
+}, {passive:true});
+
+/* ------------------------------------------------------------------ */
+/*  "Got it": a block is ticked only when you say you understood it    */
+/* ------------------------------------------------------------------ */
+function toggleGot(id){
+  if (!id) return;
+  const had = seen.has(id);
+  if (had) seen.delete(id); else seen.add(id);
+  saveSeen();
+  if (state.selected === id){
+    const b = detailEl.querySelector('[data-act="got"]');
+    if (b){ b.setAttribute('aria-pressed', String(!had)); b.textContent = had ? '✓ Got it' : '✓ Understood'; }
+  }
+  syncTree(false);
+  syncReaderCard(id);
+  if (!had){
+    const left = nodesIn[nodeById[id].layer].filter(function(n){ return !seen.has(n.id); }).length;
+    toast(left ? '✓ Understood · ' + left + ' left in this layer' : '🎉 Layer done · try its quiz next');
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Play flow: walk a block's connections one by one in 3D             */
+/* ------------------------------------------------------------------ */
+let flowTimer = null, flowList2 = null, flowIdx = -1;
+function markConn(key){
+  detailEl.querySelectorAll('.conn[data-edge]').forEach(function(c){ c.classList.toggle('playing', c.dataset.edge === key); });
+}
+function stopFlow(quiet){
+  clearTimeout(flowTimer); flowTimer = null;
+  const was = flowList2 !== null;
+  flowList2 = null; flowIdx = -1; state.flowEdge = null;
+  const btn = document.getElementById('flowBtn');
+  if (btn) btn.textContent = '▶ Play flow';
+  const cap = document.getElementById('flowCap');
+  if (cap) cap.hidden = true;
+  markConn(null);
+  if (was && !quiet){ applyHighlight(); if (state.selected) flyToIds([state.selected]); }
+}
+function playFlow(){
+  if (flowList2){ stopFlow(); return; }
+  const id = state.selected;
+  if (!id) return;
+  const ins = EDGES.filter(function(e){ return e.to === id; }), outs = EDGES.filter(function(e){ return e.from === id; });
+  flowList2 = ins.map(function(e){ return {e:e, dir:'In'}; }).concat(outs.map(function(e){ return {e:e, dir:'Out'}; }));
+  if (!flowList2.length){ flowList2 = null; return; }
+  document.getElementById('flowBtn').textContent = '■ Stop flow';
+  flowIdx = -1; stepFlow();
+}
+function stepFlow(){
+  flowIdx++;
+  if (!flowList2 || flowIdx >= flowList2.length){ stopFlow(); return; }
+  const item = flowList2[flowIdx], e = item.e, a = nodeById[e.from], b = nodeById[e.to];
+  /* make sure both ends and the flow type are visible */
+  let changed = false;
+  [a, b].forEach(function(n){ if (!nodeVisible(n)){ state.hidden.delete(n.layer); changed = true; } });
+  if (!state.flows[e.type]){ state.flows[e.type] = true; changed = true; }
+  if (changed){ syncControls(); updateVisibility(); }
+  state.flowEdge = e.key;
+  applyHighlight(); markConn(e.key);
+  const ins = flowList2.filter(function(x){ return x.dir === 'In'; }).length;
+  const pos = item.dir === 'In' ? (flowIdx + 1) + '/' + ins : (flowIdx - ins + 1) + '/' + (flowList2.length - ins);
+  const cap = document.getElementById('flowCap');
+  if (cap){ cap.hidden = false; cap.innerHTML = '<b>' + item.dir + ' ' + pos + ':</b> ' + esc(a.name) + ' → ' + esc(b.name) + ' · <i>' + esc(e.label) + '</i>'; }
+  flyToIds([e.from, e.to], 22);
+  flowTimer = setTimeout(stepFlow, 2600);
+}
+/* hovering / focusing a connection row lights up that one edge */
+function previewEdge(ev, on){
+  const c = ev.target.closest && ev.target.closest('.conn[data-edge]');
+  if (!c || flowList2) return;
+  state.flowEdge = on ? c.dataset.edge : null;
+  applyHighlight();
+}
+detailEl.addEventListener('mouseover', function(ev){ previewEdge(ev, true); });
+detailEl.addEventListener('mouseout', function(ev){ previewEdge(ev, false); });
+detailEl.addEventListener('focusin', function(ev){ previewEdge(ev, true); });
+detailEl.addEventListener('focusout', function(ev){ previewEdge(ev, false); });
+
+/* ------------------------------------------------------------------ */
+/*  Quiz after each layer: 3 questions, best score remembered          */
+/* ------------------------------------------------------------------ */
+const QUIZ_KEY = 'ai-arch-3d.quiz';
+let quizBest = {};
+try { quizBest = JSON.parse(localStorage.getItem(QUIZ_KEY) || '{}') || {}; } catch (e) { quizBest = {}; }
+let quizCur = null;
+function rnd(n){ return Math.floor(Math.random() * n); }
+function shuffle(a){ a = a.slice(); for (let i = a.length - 1; i > 0; i--){ const j = rnd(i + 1), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function others(exclude, pool, k){ return shuffle(pool.filter(function(n){ return exclude.indexOf(n.id) < 0; })).slice(0, k); }
+function makeQuiz(lid){
+  const ns = nodesIn[lid], qs = [];
+  /* 1. which component does this? */
+  const n1 = ns[rnd(ns.length)];
+  qs.push({q:'Which component does this: “' + n1.desc + '”',
+    opts:shuffle([n1].concat(others([n1.id], ns.length >= 4 ? ns : NODES, 3))).map(function(n){ return n.name; }),
+    ans:n1.name, why:n1.name + ' — ' + n1.resp[0]});
+  /* 2. a connection question */
+  const ids = new Set(ns.map(function(n){ return n.id; }));
+  const outE = EDGES.filter(function(e){ return ids.has(e.from); }), inE = EDGES.filter(function(e){ return ids.has(e.to); });
+  if (outE.length){
+    const e = outE[rnd(outE.length)], a = nodeById[e.from], b = nodeById[e.to];
+    qs.push({q:a.name + ' sends “' + e.label + '” to which component?',
+      opts:shuffle([b].concat(others([a.id, b.id], NODES, 3))).map(function(n){ return n.name; }),
+      ans:b.name, why:a.name + ' → ' + b.name + ' (' + FLOWS[e.type].name + ')'});
+  } else if (inE.length){
+    const e = inE[rnd(inE.length)], a = nodeById[e.from], b = nodeById[e.to];
+    qs.push({q:b.name + ' receives “' + e.label + '” from which component?',
+      opts:shuffle([a].concat(others([a.id, b.id], NODES, 3))).map(function(n){ return n.name; }),
+      ans:a.name, why:a.name + ' → ' + b.name + ' (' + FLOWS[e.type].name + ')'});
+  }
+  /* 3. a tool question */
+  const n3 = shuffle(ns.filter(function(n){ return n.id !== n1.id; }).concat([n1]))[0];
+  const tool = n3.tech[rnd(n3.tech.length)];
+  const wrong = shuffle(NODES.filter(function(n){ return n.id !== n3.id && n.tech.indexOf(tool) < 0; }).map(function(n){ return n.tech[0]; })
+    .filter(function(t, i, arr){ return n3.tech.indexOf(t) < 0 && arr.indexOf(t) === i; })).slice(0, 3);
+  qs.push({q:'Which of these is a common tool for ' + n3.name + '?', opts:shuffle([tool].concat(wrong)), ans:tool,
+    why:n3.name + ' commonly uses ' + n3.tech.join(', ')});
+  return qs;
+}
+function renderQuizTopic(lid){
+  const L = layerById[lid], i = topicIndexOf('quiz', lid);
+  quizCur = {lid:lid, qs:makeQuiz(lid), done:0, right:0};
+  detailEl.style.setProperty('--c', L.color);
+  detailEl.innerHTML = GRIP +
+    '<div class="d-top"><span class="badge"><i></i>Quiz · Layer ' + layerNum(lid) + '</span><button class="x" data-act="close" aria-label="Close details">' + X_SVG + '</button></div>' +
+    '<h2>' + esc(L.name) + ' quiz</h2>' +
+    '<p class="d-desc">Three quick questions on this layer.' + (quizBest[lid] != null ? ' Your best so far: ' + quizBest[lid] + '/3.' : '') + '</p>' +
+    quizCur.qs.map(function(q, qi){
+      return '<div class="qz" role="group" aria-label="Question ' + (qi + 1) + '"><p class="qz-q">' + (qi + 1) + '. ' + esc(q.q) + '</p><div class="qz-opts">' +
+        q.opts.map(function(o, oi){ return '<button type="button" data-act="ans" data-q="' + qi + '" data-o="' + oi + '">' + esc(o) + '</button>'; }).join('') +
+        '</div><p class="qz-why" hidden aria-live="polite"></p></div>';
+    }).join('') +
+    '<p class="qz-score" id="qzScore" aria-live="polite"></p>' +
+    '<div class="d-actions"><button class="btn" data-act="requiz">↻ New questions</button></div>' +
+    learnNav(i);
+  detailEl.hidden = false; detailEl.scrollTop = 0;
+}
+function answerQuiz(qi, oi, btn){
+  if (!quizCur || !quizCur.qs[qi]) return;
+  const q = quizCur.qs[qi], box = btn.closest('.qz');
+  if (box.dataset.done) return;
+  box.dataset.done = '1';
+  const ok = q.opts[oi] === q.ans;
+  box.querySelectorAll('button').forEach(function(b, bi){
+    b.disabled = true;
+    if (q.opts[bi] === q.ans) b.classList.add('ok');
+  });
+  if (!ok) btn.classList.add('bad');
+  if (navigator.vibrate){ try { navigator.vibrate(ok ? 15 : [30, 40, 30]); } catch (e) {} }
+  const why = box.querySelector('.qz-why');
+  why.hidden = false; why.textContent = (ok ? '✓ Correct. ' : '✗ Not quite. ') + q.why;
+  quizCur.done++; if (ok) quizCur.right++;
+  if (quizCur.done === quizCur.qs.length){
+    const lid = quizCur.lid, sc = quizCur.right, prev = quizBest[lid];
+    if (prev == null || sc > prev){ quizBest[lid] = sc; try { localStorage.setItem(QUIZ_KEY, JSON.stringify(quizBest)); } catch (e) {} }
+    document.getElementById('qzScore').textContent = 'Score: ' + sc + '/' + quizCur.qs.length + (sc === quizCur.qs.length ? ' 🎉' : '') +
+      (prev != null && sc > prev ? ' · new best!' : '');
+    syncReaderQuiz(lid);
+  }
+}
+function showQuizTopic(lid){
+  if (state.step >= 0) exitTour();
+  stopFlow(true);
+  state.selected = null; state.layerTopic = null; state.quizTopic = lid;
+  applyHighlight(); renderQuizTopic(lid); syncTree(false);
+  flyToIds(nodesIn[lid].map(function(n){ return n.id; }), 30);
+  queueHash();
+}
+
+/* ------------------------------------------------------------------ */
+/*  Read mode: the whole map as a plain scrolling article (no 3D)      */
+/* ------------------------------------------------------------------ */
+let readerOpen = false;
+const READER_KEY = 'ai-arch-3d.reader';
+const readerEl = document.getElementById('reader');
+const readBtn = document.getElementById('readBtn');
+function readerCardHtml(n){
+  const L = layerById[n.layer];
+  const outs = EDGES.filter(function(e){ return e.from === n.id; }), ins = EDGES.filter(function(e){ return e.to === n.id; });
+  const got = seen.has(n.id);
+  return '<article class="rd-card" id="rd-' + n.id + '" style="--c:' + L.color + '">' +
+    '<h3>' + esc(n.name) + '</h3><p>' + esc(n.desc) + '</p>' +
+    '<h4>What it handles</h4><ul>' + n.resp.map(function(r){ return '<li>' + esc(r) + '</li>'; }).join('') + '</ul>' +
+    '<h4>Common tools</h4><div class="tech">' + n.tech.map(function(t){ return '<span>' + esc(t) + '</span>'; }).join('') + '</div>' +
+    (ins.length || outs.length ? '<h4>Connections</h4><ul class="rd-links">' +
+      ins.map(function(e){ return '<li>← from <b>' + esc(nodeById[e.from].name) + '</b> · ' + esc(e.label) + '</li>'; }).join('') +
+      outs.map(function(e){ return '<li>→ to <b>' + esc(nodeById[e.to].name) + '</b> · ' + esc(e.label) + '</li>'; }).join('') + '</ul>' : '') +
+    '<div class="rd-acts"><button class="btn got" data-rd="got" data-id="' + n.id + '" aria-pressed="' + got + '">' + (got ? '✓ Understood' : '✓ Got it') + '</button>' +
+    '<button class="btn" data-rd="view" data-id="' + n.id + '">🧊 View in 3D</button></div></article>';
+}
+function buildReader(){
+  readerEl.innerHTML =
+    '<div class="rd-head"><div class="rd-bar"><h1 id="rdTitle" tabindex="-1">AI system architecture</h1>' +
+      '<span class="rd-prog" id="rdProg"></span><button class="btn primary" data-rd="close" type="button">🧊 3D view</button></div>' +
+      '<div class="read-bar" aria-hidden="true" style="margin:0 auto 8px;max-width:780px"><i id="rdBar"></i></div>' +
+      '<nav class="rd-chips" aria-label="Jump to layer">' + TREE_ORDER.map(function(lid){
+        return '<a href="#rdl-' + lid + '" data-rd="jump" data-lid="' + lid + '" style="--c:' + layerById[lid].color + '"><i></i>' + layerNum(lid) + ' ' + esc(layerById[lid].name) + '</a>';
+      }).join('') + '</nav></div>' +
+    '<div class="rd-body">' + TREE_ORDER.map(function(lid){
+      const L = layerById[lid];
+      return '<section class="rd-layer" id="rdl-' + lid + '" style="--c:' + L.color + '"><h2><i></i>' + layerNum(lid) + '. ' + esc(L.name) + '</h2>' +
+        '<p class="rd-blurb">' + esc(L.blurb) + '</p>' + nodesIn[lid].map(readerCardHtml).join('') +
+        '<div class="rd-quiz"><button class="btn" data-rd="quiz" data-lid="' + lid + '" id="rdq-' + lid + '">✎ Take the ' + esc(L.name) + ' quiz' +
+        (quizBest[lid] != null ? ' · best ' + quizBest[lid] + '/3' : '') + '</button></div></section>';
+    }).join('') + '</div>';
+  syncReaderProg();
+}
+function syncReaderProg(){
+  const p = document.getElementById('rdProg'), b = document.getElementById('rdBar');
+  if (p) p.textContent = seen.size + '/' + NODES.length + ' understood';
+  if (b) b.style.width = (seen.size / NODES.length * 100).toFixed(1) + '%';
+}
+function syncReaderCard(id){
+  if (!readerOpen) return;
+  const b = readerEl.querySelector('[data-rd="got"][data-id="' + id + '"]');
+  if (b){ const g = seen.has(id); b.setAttribute('aria-pressed', String(g)); b.textContent = g ? '✓ Understood' : '✓ Got it'; }
+  syncReaderProg();
+}
+function syncReaderQuiz(lid){
+  const b = document.getElementById('rdq-' + lid);
+  if (b) b.textContent = '✎ Take the ' + layerById[lid].name + ' quiz' + (quizBest[lid] != null ? ' · best ' + quizBest[lid] + '/3' : '');
+}
+function openReader(){
+  if (state.step >= 0) exitTour();
+  stopFlow(true);
+  buildReader();
+  readerOpen = true; readerEl.hidden = false;
+  readBtn.setAttribute('aria-pressed', 'true');
+  try { localStorage.setItem(READER_KEY, '1'); } catch (e) {}
+  /* start where the learner is */
+  const t = TOPICS[currentTopic() >= 0 ? currentTopic() : Math.max(0, savedTopic())];
+  const target = t && (t.kind === 'node' ? document.getElementById('rd-' + t.id) : document.getElementById('rdl-' + t.id));
+  readerEl.scrollTop = 0;
+  if (target && t !== TOPICS[0]) target.scrollIntoView({block:'start'});
+  document.getElementById('rdTitle').focus({preventScroll:true});
+}
+function closeReader(){
+  readerOpen = false; readerEl.hidden = true; readerEl.innerHTML = '';
+  readBtn.setAttribute('aria-pressed', 'false');
+  try { localStorage.removeItem(READER_KEY); } catch (e) {}
+  invalidate(); poke();
+  readBtn.focus({preventScroll:true});
+}
+readBtn.setAttribute('aria-pressed', 'false');
+readBtn.addEventListener('click', function(){ if (readerOpen) closeReader(); else openReader(); });
+readerEl.addEventListener('click', function(ev){
+  const t = ev.target.closest('[data-rd]');
+  if (!t) return;
+  const act = t.dataset.rd;
+  if (act === 'close') closeReader();
+  else if (act === 'got') toggleGot(t.dataset.id);
+  else if (act === 'jump'){
+    ev.preventDefault();
+    const s = document.getElementById('rdl-' + t.dataset.lid);
+    if (s) s.scrollIntoView({block:'start', behavior:reduceMotion ? 'auto' : 'smooth'});
+  }
+  else if (act === 'view' || act === 'quiz'){
+    const id = t.dataset.id, lid = t.dataset.lid;
+    closeReader();
+    if (act === 'view') goTopic(topicIndexOf('node', id)); else goTopic(topicIndexOf('quiz', lid));
+  }
+});
+
+/* the "View settings" group remembers if it was left open */
+const viewSet = document.getElementById('viewSet');
+const VIEWSET_KEY = 'ai-arch-3d.viewset';
+try { if (localStorage.getItem(VIEWSET_KEY) === '1') viewSet.open = true; } catch (e) {}
+viewSet.addEventListener('toggle', function(){ try { localStorage.setItem(VIEWSET_KEY, viewSet.open ? '1' : '0'); } catch (e) {} });
+
 
 /* ------------------------------------------------------------------ */
 /*  UI: toolbar                                                        */
@@ -1449,11 +2009,14 @@ window.addEventListener('keydown', function(ev){
   if (tag === 'INPUT' && t.type === 'text') return;
   if (tag === 'INPUT' && t.type === 'range' && ev.key.indexOf('Arrow') === 0) return;
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
+  if (readerOpen){ if (ev.key === 'Escape') closeReader(); return; }
   fast = ev.shiftKey;
   const k = ev.key.length === 1 ? ev.key.toLowerCase() : ev.key;
   if (MOVE_KEYS[k]){ held.add(k); poke(); return; }
   switch (k){
-    case 'Escape': if (state.step >= 0) exitTour(); else if (state.selected) deselect(); break;
+    case 'Escape': if (state.step >= 0) exitTour(); else if (state.selected || state.layerTopic || state.quizTopic) deselect(); break;
+    case 'n': if (state.step < 0) learnStep(1); break;
+    case 'p': if (state.step < 0) learnStep(-1); break;
     case 'r': goHome(); break;
     case 'o': toggleSpin(); break;
     case 'l': toggleLabels(); break;
@@ -1466,8 +2029,8 @@ window.addEventListener('keydown', function(ev){
     case '/': ev.preventDefault(); searchEl.focus(); break;
     case '+': case '=': zoomBy(0.72); break;
     case '-': case '_': zoomBy(1.38); break;
-    case 'ArrowRight': if (state.step >= 0){ ev.preventDefault(); goStep(state.step + 1); } break;
-    case 'ArrowLeft': if (state.step >= 0){ ev.preventDefault(); goStep(state.step - 1); } break;
+    case 'ArrowRight': if (state.step >= 0){ ev.preventDefault(); goStep(state.step + 1); } else if (currentTopic() >= 0){ ev.preventDefault(); learnStep(1); } break;
+    case 'ArrowLeft': if (state.step >= 0){ ev.preventDefault(); goStep(state.step - 1); } else if (currentTopic() >= 0){ ev.preventDefault(); learnStep(-1); } break;
   }
 });
 window.addEventListener('keyup', function(ev){
@@ -1586,6 +2149,7 @@ const qArc = new THREE.Quaternion();
 let lastTick = performance.now(), lastDraw = 0, time = 0;
 function animate(){
   requestAnimationFrame(animate);
+  if (readerOpen) return;                 /* read mode covers the scene: no need to draw */
   const now = performance.now();
   const dt = Math.min((now - lastTick) / 1000, 0.05); lastTick = now;
 
@@ -1686,6 +2250,8 @@ layout();
 updateVisibility();
 applyHighlight();
 syncTree(false);
+syncLearn();
+try { if (localStorage.getItem(READER_KEY) === '1') openReader(); } catch (e) {}
 if (saved && saved.n && nodeById[saved.n] && nodeVisible(nodeById[saved.n])) select(saved.n, false);
 
 let restored = false;
